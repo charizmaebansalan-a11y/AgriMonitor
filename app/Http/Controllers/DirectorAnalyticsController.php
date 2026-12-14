@@ -509,17 +509,7 @@ class DirectorAnalyticsController extends Controller
                     'COUNT(production_entries.id) as records'
                 )
             )
-            ->groupBy(
-                DB::raw(
-                    "COALESCE(
-                        NULLIF(
-                            TRIM(production_entries.cause),
-                            ''
-                        ),
-                        'Unspecified'
-                    )"
-                )
-            )
+            ->groupByRaw('1')
             ->orderByDesc(
                 'records'
             )
