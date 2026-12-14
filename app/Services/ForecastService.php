@@ -40,7 +40,7 @@ class ForecastService
 
 
 
-    public function generateSmaForecasts(): void
+    public function generateSmaForecasts(?int $cropId = null): void
 
     {
 
@@ -49,10 +49,11 @@ class ForecastService
 
 
         $crops = Crop::query()
-
-            ->where('is_active', 1)
-
-            ->get();
+    ->where('is_active', 1)
+    ->when($cropId !== null, function ($query) use ($cropId) {
+        $query->whereKey($cropId);
+    })
+    ->get();
 
 
 

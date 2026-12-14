@@ -1,18 +1,9 @@
-import {
-    router,
-    usePage,
-} from '@inertiajs/react'
-
+import { router, usePage, Link } from '@inertiajs/react'
 import { Icon } from '@iconify/react'
+import { useEffect, useMemo, useState } from 'react'
 
-import {
-    useEffect,
-    useLayoutEffect,
-    useMemo,
-    useRef,
-    useState,
-} from 'react'
-
+import ManagementSidebar from '../../components/ManagementSidebar'
+import { staffMenu } from '../../components/managementMenus'
 
 export default function StaffProductionEntries({
     staff = {},
@@ -20,21 +11,11 @@ export default function StaffProductionEntries({
     selectedTask = null,
     correctingEntry = null,
 }) {
-    const {
-        errors = {},
-        flash = {},
-    } = usePage().props
+    const { errors = {}, flash = {} } = usePage().props
 
-
-    const [sidebarOpen, setSidebarOpen] =
-        useState(false)
-
-    const [isSubmitting, setIsSubmitting] =
-        useState(false)
-
-    const [showSuccess, setShowSuccess] =
-        useState(false)
-
+    const [sidebarOpen, setSidebarOpen] = useState(false)
+    const [isSubmitting, setIsSubmitting] = useState(false)
+    const [showSuccess, setShowSuccess] = useState(false)
 
     /*
     |--------------------------------------------------------------------------
@@ -42,16 +23,9 @@ export default function StaffProductionEntries({
     |--------------------------------------------------------------------------
     */
 
-    const isCorrection =
-        Boolean(correctingEntry)
-
-    const isTaskEntry =
-        Boolean(selectedTask)
-
-    const isLocked =
-        isCorrection ||
-        isTaskEntry
-
+    const isCorrection = Boolean(correctingEntry)
+    const isTaskEntry = Boolean(selectedTask)
+    const isLocked = isCorrection || isTaskEntry
 
     /*
     |--------------------------------------------------------------------------
@@ -61,12 +35,10 @@ export default function StaffProductionEntries({
 
     const getInitialForm = () => ({
         task_assignment_id:
-            selectedTask?.assignment_id ??
-            '',
+            selectedTask?.assignment_id ?? '',
 
         corrects_entry_id:
-            correctingEntry?.id ??
-            '',
+            correctingEntry?.id ?? '',
 
         crop_id:
             selectedTask?.crop_id ??
@@ -79,8 +51,7 @@ export default function StaffProductionEntries({
             'Planting',
 
         quantity:
-            correctingEntry?.quantity ??
-            '',
+            correctingEntry?.quantity ?? '',
 
         unit:
             selectedTask?.unit ??
@@ -88,36 +59,23 @@ export default function StaffProductionEntries({
             '',
 
         cause:
-            correctingEntry?.cause ??
-            '',
+            correctingEntry?.cause ?? '',
 
         entry_date:
             correctingEntry?.entry_date ??
-            new Date()
-                .toISOString()
-                .slice(0, 10),
+            new Date().toISOString().slice(0, 10),
 
         remarks:
-            correctingEntry?.remarks ??
-            '',
+            correctingEntry?.remarks ?? '',
     })
 
+    const [form, setForm] = useState(getInitialForm())
 
-    const [form, setForm] =
-        useState(
-            getInitialForm()
-        )
-
-
-    const [
-        selectedCategory,
-        setSelectedCategory,
-    ] = useState(
+    const [selectedCategory, setSelectedCategory] = useState(
         selectedTask?.category ??
         correctingEntry?.category ??
         ''
     )
-
 
     /*
     |--------------------------------------------------------------------------
@@ -125,111 +83,75 @@ export default function StaffProductionEntries({
     |--------------------------------------------------------------------------
     */
 
-    useEffect(
-        () => {
-            if (selectedTask) {
-                setSelectedCategory(
-                    selectedTask.category ??
-                    ''
-                )
+    useEffect(() => {
+        if (selectedTask) {
+            setSelectedCategory(
+                selectedTask.category ?? ''
+            )
 
-                setForm({
-                    task_assignment_id:
-                        selectedTask.assignment_id ??
-                        '',
+            setForm({
+                task_assignment_id:
+                    selectedTask.assignment_id ?? '',
 
-                    corrects_entry_id:
-                        '',
+                corrects_entry_id: '',
 
-                    crop_id:
-                        selectedTask.crop_id ??
-                        '',
+                crop_id:
+                    selectedTask.crop_id ?? '',
 
-                    entry_type:
-                        selectedTask.entry_type ??
-                        'Planting',
+                entry_type:
+                    selectedTask.entry_type ?? 'Planting',
 
-                    quantity:
-                        '',
+                quantity: '',
 
-                    unit:
-                        selectedTask.unit ??
-                        '',
+                unit:
+                    selectedTask.unit ?? '',
 
-                    cause:
-                        '',
+                cause: '',
 
-                    entry_date:
-                        new Date()
-                            .toISOString()
-                            .slice(
-                                0,
-                                10
-                            ),
+                entry_date:
+                    new Date().toISOString().slice(0, 10),
 
-                    remarks:
-                        '',
-                })
-            }
-        },
-        [selectedTask]
-    )
+                remarks: '',
+            })
+        }
+    }, [selectedTask])
 
+    useEffect(() => {
+        if (correctingEntry) {
+            setSelectedCategory(
+                correctingEntry.category ?? ''
+            )
 
-    useEffect(
-        () => {
-            if (correctingEntry) {
-                setSelectedCategory(
-                    correctingEntry.category ??
-                    ''
-                )
+            setForm({
+                task_assignment_id: '',
 
-                setForm({
-                    task_assignment_id:
-                        '',
+                corrects_entry_id:
+                    correctingEntry.id ?? '',
 
-                    corrects_entry_id:
-                        correctingEntry.id ??
-                        '',
+                crop_id:
+                    correctingEntry.crop_id ?? '',
 
-                    crop_id:
-                        correctingEntry.crop_id ??
-                        '',
+                entry_type:
+                    correctingEntry.entry_type ?? 'Planting',
 
-                    entry_type:
-                        correctingEntry.entry_type ??
-                        'Planting',
+                quantity:
+                    correctingEntry.quantity ?? '',
 
-                    quantity:
-                        correctingEntry.quantity ??
-                        '',
+                unit:
+                    correctingEntry.unit ?? '',
 
-                    unit:
-                        correctingEntry.unit ??
-                        '',
+                cause:
+                    correctingEntry.cause ?? '',
 
-                    cause:
-                        correctingEntry.cause ??
-                        '',
+                entry_date:
+                    correctingEntry.entry_date ??
+                    new Date().toISOString().slice(0, 10),
 
-                    entry_date:
-                        correctingEntry.entry_date ??
-                        new Date()
-                            .toISOString()
-                            .slice(
-                                0,
-                                10
-                            ),
-
-                    remarks:
-                        correctingEntry.remarks ??
-                        '',
-                })
-            }
-        },
-        [correctingEntry]
-    )
-
+                remarks:
+                    correctingEntry.remarks ?? '',
+            })
+        }
+    }, [correctingEntry])
 
     /*
     |--------------------------------------------------------------------------
@@ -237,69 +159,36 @@ export default function StaffProductionEntries({
     |--------------------------------------------------------------------------
     */
 
-    const sortedCrops =
-        useMemo(
-            () =>
-                [...crops].sort(
-                    (
-                        a,
-                        b
-                    ) =>
-                        a.name.localeCompare(
-                            b.name
-                        )
-                ),
-            [crops]
-        )
+    const sortedCrops = useMemo(
+        () =>
+            [...crops].sort(
+                (a, b) => a.name.localeCompare(b.name)
+            ),
+        [crops]
+    )
 
-
-    const categories =
-        useMemo(
-            () =>
-                [
-                    ...new Set(
-                        sortedCrops
-                            .map(
-                                (
-                                    crop
-                                ) =>
-                                    crop.category
-                            )
-                            .filter(
-                                Boolean
-                            )
-                    ),
-                ].sort(
-                    (
-                        a,
-                        b
-                    ) =>
-                        a.localeCompare(
-                            b
-                        )
-                ),
-            [sortedCrops]
-        )
-
-
-    const filteredCrops =
-        useMemo(
-            () =>
-                selectedCategory
-                    ? sortedCrops.filter(
-                        (
-                            crop
-                        ) =>
-                            crop.category ===
-                            selectedCategory
-                    )
-                    : sortedCrops,
+    const categories = useMemo(
+        () =>
             [
-                sortedCrops,
-                selectedCategory,
-            ]
-        )
+                ...new Set(
+                    sortedCrops
+                        .map((crop) => crop.category)
+                        .filter(Boolean)
+                ),
+            ].sort((a, b) => a.localeCompare(b)),
+        [sortedCrops]
+    )
 
+    const filteredCrops = useMemo(
+        () =>
+            selectedCategory
+                ? sortedCrops.filter(
+                      (crop) =>
+                          crop.category === selectedCategory
+                  )
+                : sortedCrops,
+        [sortedCrops, selectedCategory]
+    )
 
     /*
     |--------------------------------------------------------------------------
@@ -307,98 +196,56 @@ export default function StaffProductionEntries({
     |--------------------------------------------------------------------------
     */
 
-    const handleCategoryChange =
-        (event) => {
-            if (isLocked) {
-                return
-            }
-
-            const category =
-                event.target.value
-
-            setSelectedCategory(
-                category
-            )
-
-            setForm(
-                (
-                    current
-                ) => ({
-                    ...current,
-
-                    crop_id:
-                        '',
-
-                    unit:
-                        '',
-                })
-            )
+    const handleCategoryChange = (event) => {
+        if (isLocked) {
+            return
         }
 
+        const category = event.target.value
 
-    const handleCropChange =
-        (event) => {
-            if (isLocked) {
-                return
-            }
+        setSelectedCategory(category)
 
-            const cropId =
-                event.target.value
+        setForm((current) => ({
+            ...current,
+            crop_id: '',
+            unit: '',
+        }))
+    }
 
-            const selectedCrop =
-                crops.find(
-                    (
-                        crop
-                    ) =>
-                        String(
-                            crop.id
-                        ) ===
-                        String(
-                            cropId
-                        )
-                )
-
-            setForm(
-                (
-                    current
-                ) => ({
-                    ...current,
-
-                    crop_id:
-                        cropId,
-
-                    unit:
-                        selectedCrop?.unit ??
-                        '',
-                })
-            )
+    const handleCropChange = (event) => {
+        if (isLocked) {
+            return
         }
 
+        const cropId = event.target.value
 
-    const selectEntryType =
-        (entryType) => {
-            if (isLocked) {
-                return
-            }
+        const selectedCrop = crops.find(
+            (crop) => String(crop.id) === String(cropId)
+        )
 
-            setForm(
-                (
-                    current
-                ) => ({
-                    ...current,
+        setForm((current) => ({
+            ...current,
+            crop_id: cropId,
+            unit: selectedCrop?.unit ?? '',
+        }))
+    }
 
-                    entry_type:
-                        entryType,
-
-                    cause:
-                        entryType ===
-                        'Mortality'
-                            ? current.cause
-                            : '',
-                })
-            )
+    const selectEntryType = (entryType) => {
+        if (isLocked) {
+            return
         }
 
+        setForm((current) => ({
+            ...current,
+
+            entry_type: entryType,
+
+            cause:
+                entryType === 'Mortality'
+                    ? current.cause
+                    : '',
+        }))
+    }
 
     /*
     |--------------------------------------------------------------------------
@@ -406,110 +253,67 @@ export default function StaffProductionEntries({
     |--------------------------------------------------------------------------
     */
 
-    const submit =
-        (event) => {
-            event.preventDefault()
+    const submit = (event) => {
+        event.preventDefault()
 
-            if (isSubmitting) {
-                return
-            }
-
-            setIsSubmitting(
-                true
-            )
-
-
-            const urlTaskId =
-                new URLSearchParams(
-                    window.location.search
-                ).get(
-                    'task'
-                )
-
-
-            const payload = {
-                ...form,
-
-                task_assignment_id:
-                    selectedTask?.assignment_id ??
-                    form.task_assignment_id ??
-                    urlTaskId ??
-                    '',
-            }
-
-
-            router.post(
-                '/staff/production-entries',
-                payload,
-                {
-                    preserveScroll:
-                        true,
-
-                    onSuccess:
-                        () => {
-                            setShowSuccess(
-                                true
-                            )
-
-                            setSelectedCategory(
-                                ''
-                            )
-
-                            setForm({
-                                task_assignment_id:
-                                    '',
-
-                                corrects_entry_id:
-                                    '',
-
-                                crop_id:
-                                    '',
-
-                                entry_type:
-                                    'Planting',
-
-                                quantity:
-                                    '',
-
-                                unit:
-                                    '',
-
-                                cause:
-                                    '',
-
-                                entry_date:
-                                    new Date()
-                                        .toISOString()
-                                        .slice(
-                                            0,
-                                            10
-                                        ),
-
-                                remarks:
-                                    '',
-                            })
-
-
-                            window.setTimeout(
-                                () => {
-                                    setShowSuccess(
-                                        false
-                                    )
-                                },
-                                2500
-                            )
-                        },
-
-                    onFinish:
-                        () => {
-                            setIsSubmitting(
-                                false
-                            )
-                        },
-                }
-            )
+        if (isSubmitting) {
+            return
         }
 
+        setIsSubmitting(true)
+
+        const urlTaskId = new URLSearchParams(
+            window.location.search
+        ).get('task')
+
+        const payload = {
+            ...form,
+
+            task_assignment_id:
+                selectedTask?.assignment_id ??
+                form.task_assignment_id ??
+                urlTaskId ??
+                '',
+        }
+
+        router.post(
+            '/staff/production-entries',
+            payload,
+            {
+                preserveScroll: true,
+
+                onSuccess: () => {
+                    setShowSuccess(true)
+                    setSelectedCategory('')
+
+                    setForm({
+                        task_assignment_id: '',
+                        corrects_entry_id: '',
+                        crop_id: '',
+                        entry_type: 'Planting',
+                        quantity: '',
+                        unit: '',
+                        cause: '',
+
+                        entry_date:
+                            new Date()
+                                .toISOString()
+                                .slice(0, 10),
+
+                        remarks: '',
+                    })
+
+                    window.setTimeout(() => {
+                        setShowSuccess(false)
+                    }, 2500)
+                },
+
+                onFinish: () => {
+                    setIsSubmitting(false)
+                },
+            }
+        )
+    }
 
     /*
     |--------------------------------------------------------------------------
@@ -519,144 +323,41 @@ export default function StaffProductionEntries({
 
     const entryTypes = [
         {
-            type:
-                'Planting',
-
-            title:
-                'Planting Activity',
-
+            type: 'Planting',
+            title: 'Planting Activity',
             description:
                 'Record completed crop planting activities.',
-
-            icon:
-                'mdi:sprout-outline',
-
+            icon: 'mdi:sprout-outline',
             selectedClass:
                 'border-green-600 bg-green-50 text-green-800',
-
             iconClass:
                 'bg-green-100 text-green-700',
         },
 
         {
-            type:
-                'Harvest',
-
-            title:
-                'Harvest Activity',
-
+            type: 'Harvest',
+            title: 'Harvest Activity',
             description:
                 'Record harvested crop quantities.',
-
-            icon:
-                'mdi:basket-outline',
-
+            icon: 'mdi:basket-outline',
             selectedClass:
                 'border-amber-500 bg-amber-50 text-amber-800',
-
             iconClass:
                 'bg-amber-100 text-amber-700',
         },
 
         {
-            type:
-                'Mortality',
-
-            title:
-                'Mortality Incident',
-
+            type: 'Mortality',
+            title: 'Mortality Incident',
             description:
                 'Record crop losses and their identified cause.',
-
-            icon:
-                'mdi:alert-decagram-outline',
-
+            icon: 'mdi:alert-decagram-outline',
             selectedClass:
                 'border-red-500 bg-red-50 text-red-800',
-
             iconClass:
                 'bg-red-100 text-red-700',
         },
     ]
-
-
-    /*
-    |--------------------------------------------------------------------------
-    | SIDEBAR
-    |--------------------------------------------------------------------------
-    */
-
-    const activePage =
-        'production'
-
-
-    const navClass =
-        (page) =>
-            `flex items-center gap-3 rounded-xl px-4 py-3 transition ${
-                activePage === page
-                    ? 'bg-green-600 text-white shadow-md'
-                    : 'text-green-100 hover:bg-white/10'
-            }`
-
-
-    const sidebarNavRef =
-        useRef(null)
-
-
-    useLayoutEffect(
-        () => {
-            const nav =
-                sidebarNavRef.current
-
-            if (!nav) {
-                return
-            }
-
-            const storageKey =
-                'agrimonitor-staff-sidebar-scroll'
-
-            const savedPosition =
-                sessionStorage.getItem(
-                    storageKey
-                )
-
-            if (
-                savedPosition !==
-                null
-            ) {
-                nav.scrollTop =
-                    Number(
-                        savedPosition
-                    )
-            }
-
-            const savePosition =
-                () => {
-                    sessionStorage.setItem(
-                        storageKey,
-                        String(
-                            nav.scrollTop
-                        )
-                    )
-                }
-
-            nav.addEventListener(
-                'scroll',
-                savePosition
-            )
-
-            return () => {
-                savePosition()
-
-                nav.removeEventListener(
-                    'scroll',
-                    savePosition
-                )
-            }
-        },
-        []
-    )
-
 
     /*
     |--------------------------------------------------------------------------
@@ -664,310 +365,55 @@ export default function StaffProductionEntries({
     |--------------------------------------------------------------------------
     */
 
-    const FieldError = ({
-        name,
-    }) => {
+    const FieldError = ({ name }) => {
         if (!errors[name]) {
             return null
         }
 
         return (
-            <p className="mt-1.5 text-xs font-medium text-red-600">
+            <p className="mt-1.5 break-words text-xs font-medium text-red-600">
                 {errors[name]}
             </p>
         )
     }
 
-
     return (
-        <div className="flex min-h-screen overflow-x-hidden bg-[#f6faf6] text-gray-800">
-
+        <div className="flex min-h-screen w-full min-w-0 overflow-x-hidden bg-[#f6faf6] text-gray-800">
 
             {/* MOBILE OVERLAY */}
             {sidebarOpen && (
-
                 <button
                     type="button"
                     aria-label="Close navigation menu"
-                    onClick={() =>
-                        setSidebarOpen(
-                            false
-                        )
-                    }
+                    onClick={() => setSidebarOpen(false)}
                     className="fixed inset-0 z-40 bg-black/40 backdrop-blur-[1px] lg:hidden"
                 />
-
             )}
 
-
-
-            {/* SIDEBAR */}
-            <aside
-                className={`fixed inset-y-0 left-0 z-50 flex w-[280px] max-w-[85vw] flex-col overflow-hidden bg-[#064e3b] text-white shadow-2xl transition-transform duration-300 ease-in-out ${
-                    sidebarOpen
-                        ? 'translate-x-0'
-                        : '-translate-x-full'
-                } lg:z-40 lg:max-w-none lg:translate-x-0 lg:shadow-none`}
-            >
-
-                {/* BRAND */}
-                <div className="relative shrink-0 border-b border-white/10 px-5 py-6 sm:px-7 sm:py-7">
-
-                    <button
-                        type="button"
-                        onClick={() =>
-                            setSidebarOpen(
-                                false
-                            )
-                        }
-                        aria-label="Close navigation menu"
-                        className="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-xl bg-white/10 text-white transition hover:bg-white/20 lg:hidden"
-                    >
-                        <Icon
-                            icon="mdi:close"
-                            width="24"
-                        />
-                    </button>
-
-
-                    <div className="flex items-center gap-3 pr-10 lg:pr-0">
-
-                        <img
-                            src="/images/agrimonitor-logo.png"
-                            alt="AgriMonitor logo"
-                            className="h-12 w-12 shrink-0 object-contain drop-shadow-sm"
-                        />
-
-
-                        <div>
-
-                            <h1 className="text-2xl font-bold leading-tight">
-                                AgriMonitor
-                            </h1>
-
-                            <p className="text-sm text-green-200">
-                                Crop Production
-                            </p>
-
-                        </div>
-
-                    </div>
-
-                </div>
-
-
-
-                {/* PROFILE */}
-                <div className="shrink-0 px-5 py-5">
-
-                    <div className="rounded-2xl border border-white/10 bg-white/10 p-4">
-
-                        <div className="flex items-center gap-3">
-
-                            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-green-100 font-bold text-green-800">
-                                {staff.initials}
-                            </div>
-
-
-                            <div className="min-w-0">
-
-                                <h2 className="truncate font-semibold text-white">
-                                    {staff.name}
-                                </h2>
-
-                                <p className="truncate text-xs text-green-200">
-                                    {staff.email}
-                                </p>
-
-                                <p className="mt-1 text-xs text-green-300">
-                                    {staff.role}
-                                </p>
-
-                            </div>
-
-                        </div>
-
-                    </div>
-
-                </div>
-
-
-
-                {/* NAV */}
-                <nav
-                    ref={
-                        sidebarNavRef
-                    }
-                    className="min-h-0 flex-1 space-y-2 overflow-y-auto px-5"
-                >
-
-                    <p className="mb-3 text-xs uppercase tracking-widest text-green-300">
-                        Staff Menu
-                    </p>
-
-
-                    <a
-                        href="/staff/dashboard"
-                        onClick={() =>
-                            setSidebarOpen(
-                                false
-                            )
-                        }
-                        className={
-                            navClass(
-                                'dashboard'
-                            )
-                        }
-                    >
-                        <Icon
-                            icon="mdi:view-dashboard-outline"
-                            width="21"
-                        />
-
-                        <span className="text-sm font-medium">
-                            Dashboard
-                        </span>
-                    </a>
-
-
-                    <a
-                        href="/staff/tasks"
-                        onClick={() =>
-                            setSidebarOpen(
-                                false
-                            )
-                        }
-                        className={
-                            navClass(
-                                'tasks'
-                            )
-                        }
-                    >
-                        <Icon
-                            icon="mdi:clipboard-text-outline"
-                            width="21"
-                        />
-
-                        <span className="text-sm font-medium">
-                            My Tasks
-                        </span>
-                    </a>
-
-
-                    <a
-                        href="/staff/production-entries"
-                        onClick={() =>
-                            setSidebarOpen(
-                                false
-                            )
-                        }
-                        className={
-                            navClass(
-                                'production'
-                            )
-                        }
-                    >
-                        <Icon
-                            icon="mdi:file-document-edit-outline"
-                            width="21"
-                        />
-
-                        <span className="text-sm font-medium">
-                            Production Entries
-                        </span>
-                    </a>
-
-
-                    <a
-                        href="/staff/submissions"
-                        onClick={() =>
-                            setSidebarOpen(
-                                false
-                            )
-                        }
-                        className={
-                            navClass(
-                                'submissions'
-                            )
-                        }
-                    >
-                        <Icon
-                            icon="mdi:history"
-                            width="21"
-                        />
-
-                        <span className="text-sm font-medium">
-                            My Submissions
-                        </span>
-                    </a>
-
-
-                    <a
-                        href="/account/settings"
-                        onClick={() =>
-                            setSidebarOpen(
-                                false
-                            )
-                        }
-                        className={
-                            navClass(
-                                'settings'
-                            )
-                        }
-                    >
-                        <Icon
-                            icon="mdi:cog-outline"
-                            width="21"
-                        />
-
-                        <span className="text-sm font-medium">
-                            Account Settings
-                        </span>
-                    </a>
-
-                </nav>
-
-
-
-                {/* LOGOUT */}
-                <div className="shrink-0 px-5 pb-6 pt-4">
-
-                    <a
-                        href="/logout"
-                        className="flex items-center justify-center gap-2 rounded-xl bg-white/10 px-4 py-3 text-green-100 transition hover:bg-red-50 hover:text-red-600"
-                    >
-                        <Icon
-                            icon="mdi:logout"
-                            width="20"
-                        />
-
-                        <span className="text-sm font-medium">
-                            Logout
-                        </span>
-                    </a>
-
-                </div>
-
-            </aside>
-
-
+            {/* SHARED SIDEBAR */}
+            <ManagementSidebar
+                user={staff}
+                role={staff.role || 'Department Staff'}
+                subtitle="Crop Production"
+                menuTitle="Staff Menu"
+                activePage="production"
+                menuItems={staffMenu}
+                storageKey="agrimonitor-staff-sidebar-scroll"
+                sidebarOpen={sidebarOpen}
+                onClose={() => setSidebarOpen(false)}
+            />
 
             {/* MAIN */}
             <main className="min-h-screen min-w-0 flex-1 lg:ml-[280px]">
 
-
                 {/* MOBILE HEADER */}
-                <div className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-green-100 bg-white/95 px-4 backdrop-blur lg:hidden">
+                <div className="sticky top-0 z-30 flex h-16 min-w-0 items-center gap-3 border-b border-green-100 bg-white/95 px-4 backdrop-blur lg:hidden">
 
                     <button
                         type="button"
-                        onClick={() =>
-                            setSidebarOpen(
-                                true
-                            )
-                        }
+                        onClick={() => setSidebarOpen(true)}
                         aria-label="Open navigation menu"
-                        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-green-50 text-green-800"
+                        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-green-50 text-green-800 transition hover:bg-green-100 focus:outline-none focus:ring-2 focus:ring-green-500"
                     >
                         <Icon
                             icon="mdi:menu"
@@ -975,13 +421,11 @@ export default function StaffProductionEntries({
                         />
                     </button>
 
-
                     <img
                         src="/images/agrimonitor-logo.png"
                         alt="AgriMonitor logo"
                         className="h-10 w-10 shrink-0 object-contain"
                     />
-
 
                     <div className="min-w-0">
 
@@ -997,13 +441,10 @@ export default function StaffProductionEntries({
 
                 </div>
 
-
-
-                <section className="space-y-6 px-4 py-5 sm:px-6 sm:py-6 lg:px-8 lg:py-8 xl:px-10">
-
+                <section className="w-full min-w-0 space-y-6 px-3 py-4 sm:px-6 sm:py-6 lg:px-8 lg:py-8 xl:px-10">
 
                     {/* HERO */}
-                    <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#064e3b] via-[#076b50] to-[#0f766e] p-5 text-white shadow-lg sm:p-7 lg:p-8">
+                    <div className="relative min-w-0 overflow-hidden rounded-3xl bg-gradient-to-r from-[#064e3b] via-[#076b50] to-[#0f766e] p-4 text-white shadow-lg sm:p-7 lg:p-8">
 
                         <div className="pointer-events-none absolute -right-8 -top-12 opacity-10">
 
@@ -1014,27 +455,25 @@ export default function StaffProductionEntries({
 
                         </div>
 
+                        <div className="relative z-10 min-w-0 max-w-3xl">
 
-                        <div className="relative z-10 max-w-3xl">
-
-                            <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-xs font-semibold text-green-100">
+                            <div className="inline-flex max-w-full items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-xs font-semibold text-green-100">
 
                                 <Icon
                                     icon="mdi:sprout-outline"
                                     width="17"
+                                    className="shrink-0"
                                 />
 
                                 Production Recording
 
                             </div>
 
-
-                            <h1 className="mt-4 text-2xl font-bold sm:text-3xl">
+                            <h1 className="mt-4 break-words text-2xl font-bold sm:text-3xl">
                                 Production Entries
                             </h1>
 
-
-                            <p className="mt-2 max-w-2xl text-sm leading-6 text-green-100 sm:text-base">
+                            <p className="mt-2 max-w-2xl break-words text-sm leading-6 text-green-100 sm:text-base">
                                 Record planting activities,
                                 harvest activities, and crop
                                 mortality incidents for validation
@@ -1045,13 +484,10 @@ export default function StaffProductionEntries({
 
                     </div>
 
-
-
                     {/* SUCCESS */}
-                    {(showSuccess ||
-                        flash?.success) && (
+                    {(showSuccess || flash?.success) && (
 
-                        <div className="flex items-start gap-3 rounded-2xl border border-green-100 bg-green-50 p-4">
+                        <div className="flex min-w-0 items-start gap-3 rounded-2xl border border-green-100 bg-green-50 p-4">
 
                             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-green-100 text-green-700">
 
@@ -1062,14 +498,13 @@ export default function StaffProductionEntries({
 
                             </div>
 
-
-                            <div>
+                            <div className="min-w-0 flex-1">
 
                                 <p className="font-semibold text-green-800">
                                     Entry Submitted
                                 </p>
 
-                                <p className="mt-1 text-sm leading-5 text-green-700">
+                                <p className="mt-1 break-words text-sm leading-5 text-green-700">
                                     {flash?.success ||
                                         'The production entry was submitted successfully and is awaiting validation.'}
                                 </p>
@@ -1080,14 +515,12 @@ export default function StaffProductionEntries({
 
                     )}
 
-
-
                     {/* CORRECTION NOTICE */}
                     {correctingEntry && (
 
-                        <div className="rounded-2xl border border-red-100 bg-red-50 p-4 sm:p-5">
+                        <div className="min-w-0 rounded-2xl border border-red-100 bg-red-50 p-4 sm:p-5">
 
-                            <div className="flex items-start gap-3">
+                            <div className="flex min-w-0 items-start gap-3">
 
                                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-100 text-red-700">
 
@@ -1098,24 +531,21 @@ export default function StaffProductionEntries({
 
                                 </div>
 
+                                <div className="min-w-0 flex-1">
 
-                                <div className="min-w-0">
-
-                                    <p className="font-semibold text-red-800">
+                                    <p className="break-words font-semibold text-red-800">
                                         Correct Rejected Entry
                                     </p>
 
-
-                                    <p className="mt-1 text-sm leading-6 text-red-700">
+                                    <p className="mt-1 break-words text-sm leading-6 text-red-700">
                                         Review the validation feedback below,
                                         correct the required information, and
                                         submit the corrected record for another review.
                                     </p>
 
+                                    <div className="mt-3 min-w-0 rounded-xl border border-red-100 bg-white/70 px-3 py-3 sm:px-4">
 
-                                    <div className="mt-3 rounded-xl border border-red-100 bg-white/70 px-4 py-3">
-
-                                        <p className="text-xs font-semibold uppercase tracking-wide text-red-600">
+                                        <p className="break-words text-xs font-semibold uppercase tracking-wide text-red-600">
                                             Validation Feedback
                                         </p>
 
@@ -1134,15 +564,12 @@ export default function StaffProductionEntries({
 
                     )}
 
-
-
                     {/* ASSIGNED TASK NOTICE */}
-                    {selectedTask &&
-                        !correctingEntry && (
+                    {selectedTask && !correctingEntry && (
 
-                        <div className="rounded-2xl border border-blue-100 bg-blue-50 p-4 sm:p-5">
+                        <div className="min-w-0 rounded-2xl border border-blue-100 bg-blue-50 p-4 sm:p-5">
 
-                            <div className="flex items-start gap-3">
+                            <div className="flex min-w-0 items-start gap-3">
 
                                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-blue-700">
 
@@ -1153,24 +580,22 @@ export default function StaffProductionEntries({
 
                                 </div>
 
+                                <div className="min-w-0 flex-1">
 
-                                <div className="min-w-0">
-
-                                    <p className="font-semibold text-blue-800">
+                                    <p className="break-words font-semibold text-blue-800">
                                         Assigned Task Entry
                                     </p>
 
-                                    <p className="mt-1 text-sm leading-6 text-blue-700">
+                                    <p className="mt-1 break-words text-sm leading-6 text-blue-700">
                                         This production entry is linked to your
                                         assigned task. The crop and activity type
                                         are locked to ensure that the submitted
                                         record matches the assignment.
                                     </p>
 
+                                    <div className="mt-3 flex min-w-0 flex-wrap gap-x-6 gap-y-2 break-words text-sm">
 
-                                    <div className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-sm">
-
-                                        <span>
+                                        <span className="min-w-0">
                                             Task:{' '}
 
                                             <strong>
@@ -1179,8 +604,7 @@ export default function StaffProductionEntries({
                                             </strong>
                                         </span>
 
-
-                                        <span>
+                                        <span className="min-w-0">
                                             Crop:{' '}
 
                                             <strong>
@@ -1188,8 +612,7 @@ export default function StaffProductionEntries({
                                             </strong>
                                         </span>
 
-
-                                        <span>
+                                        <span className="min-w-0">
                                             Activity:{' '}
 
                                             <strong>
@@ -1207,20 +630,16 @@ export default function StaffProductionEntries({
 
                     )}
 
-
-
-                    {/* FORM */}
+                                        {/* FORM */}
                     <form
-                        onSubmit={
-                            submit
-                        }
-                        className="overflow-hidden rounded-3xl border border-green-100 bg-white shadow-sm"
+                        onSubmit={submit}
+                        className="w-full min-w-0 overflow-hidden rounded-3xl border border-green-100 bg-white shadow-sm"
                     >
 
                         {/* FORM HEADER */}
                         <div className="border-b border-green-100 bg-gradient-to-r from-green-50 via-white to-white p-4 sm:p-6">
 
-                            <div className="flex items-start gap-3">
+                            <div className="flex min-w-0 items-start gap-3">
 
                                 <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-green-100 text-green-700">
 
@@ -1235,10 +654,9 @@ export default function StaffProductionEntries({
 
                                 </div>
 
+                                <div className="min-w-0 flex-1">
 
-                                <div>
-
-                                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-green-700">
+                                    <p className="break-words text-xs font-semibold uppercase tracking-[0.16em] text-green-700">
 
                                         {correctingEntry
                                             ? 'Correction Submission'
@@ -1246,8 +664,7 @@ export default function StaffProductionEntries({
 
                                     </p>
 
-
-                                    <h2 className="mt-1 text-xl font-bold text-gray-900">
+                                    <h2 className="mt-1 break-words text-xl font-bold text-gray-900">
 
                                         {correctingEntry
                                             ? 'Correct Production Entry'
@@ -1255,8 +672,7 @@ export default function StaffProductionEntries({
 
                                     </h2>
 
-
-                                    <p className="mt-1 text-sm leading-6 text-gray-500">
+                                    <p className="mt-1 break-words text-sm leading-6 text-gray-500">
                                         Complete the required production information
                                         before submitting the record for validation.
                                     </p>
@@ -1267,109 +683,80 @@ export default function StaffProductionEntries({
 
                         </div>
 
-
-
-                        <div className="space-y-7 p-4 sm:p-6 lg:p-7">
-
+                        <div className="min-w-0 space-y-7 p-3 sm:p-6 lg:p-7">
 
                             {/* ACTIVITY TYPE */}
-                            <div>
+                            <div className="min-w-0">
 
                                 <FormLabel
                                     label="Production Activity"
                                     required
                                 />
 
-
                                 <p className="mb-3 text-xs leading-5 text-gray-400">
                                     Select the activity represented by this production record.
                                 </p>
 
+                                <div className="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-3">
 
-                                <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+                                    {entryTypes.map((entryType) => {
+                                        const selected =
+                                            form.entry_type === entryType.type
 
-                                    {entryTypes.map(
-                                        (
-                                            entryType
-                                        ) => {
-                                            const selected =
-                                                form.entry_type ===
-                                                entryType.type
+                                        return (
 
+                                            <button
+                                                key={entryType.type}
+                                                type="button"
+                                                disabled={isLocked}
+                                                onClick={() =>
+                                                    selectEntryType(entryType.type)
+                                                }
+                                                className={`flex w-full min-w-0 items-start gap-3 rounded-2xl border-2 p-3 text-left transition sm:p-4 ${
+                                                    selected
+                                                        ? entryType.selectedClass
+                                                        : 'border-gray-100 bg-white text-gray-700 hover:border-green-200 hover:bg-green-50/30'
+                                                } ${
+                                                    isLocked
+                                                        ? 'cursor-not-allowed opacity-80'
+                                                        : ''
+                                                }`}
+                                            >
 
-                                            return (
+                                                <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${entryType.iconClass}`}>
 
-                                                <button
-                                                    key={
-                                                        entryType.type
-                                                    }
-                                                    type="button"
-                                                    disabled={
-                                                        isLocked
-                                                    }
-                                                    onClick={() =>
-                                                        selectEntryType(
-                                                            entryType.type
-                                                        )
-                                                    }
-                                                    className={`flex items-start gap-3 rounded-2xl border-2 p-4 text-left transition ${
-                                                        selected
-                                                            ? entryType.selectedClass
-                                                            : 'border-gray-100 bg-white text-gray-700 hover:border-green-200 hover:bg-green-50/30'
-                                                    } ${
-                                                        isLocked
-                                                            ? 'cursor-not-allowed opacity-80'
-                                                            : ''
-                                                    }`}
-                                                >
+                                                    <Icon
+                                                        icon={entryType.icon}
+                                                        width="21"
+                                                    />
 
-                                                    <div
-                                                        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${entryType.iconClass}`}
-                                                    >
-                                                        <Icon
-                                                            icon={
-                                                                entryType.icon
-                                                            }
-                                                            width="21"
-                                                        />
-                                                    </div>
+                                                </div>
 
+                                                <div className="min-w-0 flex-1">
 
-                                                    <div>
+                                                    <p className="break-words font-semibold">
+                                                        {entryType.title}
+                                                    </p>
 
-                                                        <p className="font-semibold">
-                                                            {
-                                                                entryType.title
-                                                            }
-                                                        </p>
+                                                    <p className="mt-1 break-words text-xs leading-5 opacity-70">
+                                                        {entryType.description}
+                                                    </p>
 
-                                                        <p className="mt-1 text-xs leading-5 opacity-70">
-                                                            {
-                                                                entryType.description
-                                                            }
-                                                        </p>
+                                                </div>
 
-                                                    </div>
+                                            </button>
 
-                                                </button>
-
-                                            )
-                                        }
-                                    )}
+                                        )
+                                    })}
 
                                 </div>
 
-
-                                <FieldError
-                                    name="entry_type"
-                                />
+                                <FieldError name="entry_type" />
 
                             </div>
 
-
-
                             {/* CROP INFORMATION */}
-                            <div>
+                            <div className="min-w-0">
 
                                 <SectionTitle
                                     icon="mdi:sprout-outline"
@@ -1377,8 +764,7 @@ export default function StaffProductionEntries({
                                     description="Identify the crop associated with this production activity."
                                 />
 
-
-                                <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+                                <div className="mt-4 grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2">
 
                                     <FormField>
 
@@ -1387,53 +773,34 @@ export default function StaffProductionEntries({
                                             required
                                         />
 
-
                                         <select
-                                            value={
-                                                selectedCategory
-                                            }
-                                            disabled={
-                                                isLocked
-                                            }
-                                            onChange={
-                                                handleCategoryChange
-                                            }
+                                            value={selectedCategory}
+                                            disabled={isLocked}
+                                            onChange={handleCategoryChange}
                                             className={inputClass(
                                                 isLocked,
-                                                Boolean(
-                                                    errors.category
-                                                )
+                                                Boolean(errors.category)
                                             )}
                                         >
+
                                             <option value="">
                                                 Select category
                                             </option>
 
-                                            {categories.map(
-                                                (
-                                                    category
-                                                ) => (
+                                            {categories.map((category) => (
 
-                                                    <option
-                                                        key={
-                                                            category
-                                                        }
-                                                        value={
-                                                            category
-                                                        }
-                                                    >
-                                                        {
-                                                            category
-                                                        }
-                                                    </option>
+                                                <option
+                                                    key={category}
+                                                    value={category}
+                                                >
+                                                    {category}
+                                                </option>
 
-                                                )
-                                            )}
+                                            ))}
 
                                         </select>
 
                                     </FormField>
-
 
                                     <FormField>
 
@@ -1442,24 +809,17 @@ export default function StaffProductionEntries({
                                             required
                                         />
 
-
                                         <select
-                                            value={
-                                                form.crop_id
-                                            }
+                                            value={form.crop_id}
                                             disabled={
                                                 isLocked ||
                                                 !selectedCategory
                                             }
-                                            onChange={
-                                                handleCropChange
-                                            }
+                                            onChange={handleCropChange}
                                             className={inputClass(
                                                 isLocked ||
-                                                !selectedCategory,
-                                                Boolean(
-                                                    errors.crop_id
-                                                )
+                                                    !selectedCategory,
+                                                Boolean(errors.crop_id)
                                             )}
                                         >
 
@@ -1469,34 +829,20 @@ export default function StaffProductionEntries({
                                                     : 'Select category first'}
                                             </option>
 
+                                            {filteredCrops.map((crop) => (
 
-                                            {filteredCrops.map(
-                                                (
-                                                    crop
-                                                ) => (
+                                                <option
+                                                    key={crop.id}
+                                                    value={crop.id}
+                                                >
+                                                    {crop.name}
+                                                </option>
 
-                                                    <option
-                                                        key={
-                                                            crop.id
-                                                        }
-                                                        value={
-                                                            crop.id
-                                                        }
-                                                    >
-                                                        {
-                                                            crop.name
-                                                        }
-                                                    </option>
-
-                                                )
-                                            )}
+                                            ))}
 
                                         </select>
 
-
-                                        <FieldError
-                                            name="crop_id"
-                                        />
+                                        <FieldError name="crop_id" />
 
                                     </FormField>
 
@@ -1504,10 +850,8 @@ export default function StaffProductionEntries({
 
                             </div>
 
-
-
                             {/* PRODUCTION DETAILS */}
-                            <div>
+                            <div className="min-w-0">
 
                                 <SectionTitle
                                     icon="mdi:clipboard-text-outline"
@@ -1515,63 +859,46 @@ export default function StaffProductionEntries({
                                     description="Enter the quantity, activity date, and supporting information."
                                 />
 
+                                <div className="mt-4 grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2">
 
-                                <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
-
+                                    {/* QUANTITY */}
                                     <FormField>
 
                                         <FormLabel
                                             label={
-                                                form.entry_type ===
-                                                'Mortality'
+                                                form.entry_type === 'Mortality'
                                                     ? 'Affected Quantity'
-                                                    : form.entry_type ===
-                                                      'Harvest'
+                                                    : form.entry_type === 'Harvest'
                                                     ? 'Harvest Quantity'
                                                     : 'Planting Quantity'
                                             }
                                             required
                                         />
 
-
                                         <input
                                             type="number"
                                             min="0.01"
                                             step="0.01"
-                                            value={
-                                                form.quantity
-                                            }
-                                            onChange={(
-                                                event
-                                            ) =>
-                                                setForm(
-                                                    (
-                                                        current
-                                                    ) => ({
-                                                        ...current,
-
-                                                        quantity:
-                                                            event.target.value,
-                                                    })
-                                                )
+                                            inputMode="decimal"
+                                            value={form.quantity}
+                                            onChange={(event) =>
+                                                setForm((current) => ({
+                                                    ...current,
+                                                    quantity: event.target.value,
+                                                }))
                                             }
                                             placeholder="Enter quantity"
                                             className={inputClass(
                                                 false,
-                                                Boolean(
-                                                    errors.quantity
-                                                )
+                                                Boolean(errors.quantity)
                                             )}
                                         />
 
-
-                                        <FieldError
-                                            name="quantity"
-                                        />
+                                        <FieldError name="quantity" />
 
                                     </FormField>
 
-
+                                    {/* UNIT */}
                                     <FormField>
 
                                         <FormLabel
@@ -1579,30 +906,22 @@ export default function StaffProductionEntries({
                                             required
                                         />
 
-
                                         <input
                                             type="text"
                                             readOnly
-                                            value={
-                                                form.unit
-                                            }
+                                            value={form.unit}
                                             placeholder="Auto-filled from crop"
                                             className={inputClass(
                                                 true,
-                                                Boolean(
-                                                    errors.unit
-                                                )
+                                                Boolean(errors.unit)
                                             )}
                                         />
 
-
-                                        <FieldError
-                                            name="unit"
-                                        />
+                                        <FieldError name="unit" />
 
                                     </FormField>
 
-
+                                    {/* ACTIVITY DATE */}
                                     <FormField>
 
                                         <FormLabel
@@ -1610,44 +929,27 @@ export default function StaffProductionEntries({
                                             required
                                         />
 
-
                                         <input
                                             type="date"
-                                            value={
-                                                form.entry_date
-                                            }
-                                            onChange={(
-                                                event
-                                            ) =>
-                                                setForm(
-                                                    (
-                                                        current
-                                                    ) => ({
-                                                        ...current,
-
-                                                        entry_date:
-                                                            event.target.value,
-                                                    })
-                                                )
+                                            value={form.entry_date}
+                                            onChange={(event) =>
+                                                setForm((current) => ({
+                                                    ...current,
+                                                    entry_date: event.target.value,
+                                                }))
                                             }
                                             className={inputClass(
                                                 false,
-                                                Boolean(
-                                                    errors.entry_date
-                                                )
+                                                Boolean(errors.entry_date)
                                             )}
                                         />
 
-
-                                        <FieldError
-                                            name="entry_date"
-                                        />
+                                        <FieldError name="entry_date" />
 
                                     </FormField>
 
-
-                                    {form.entry_type ===
-                                        'Mortality' && (
+                                    {/* MORTALITY CAUSE */}
+                                    {form.entry_type === 'Mortality' && (
 
                                         <FormField>
 
@@ -1655,39 +957,23 @@ export default function StaffProductionEntries({
                                                 label="Cause of Mortality"
                                             />
 
-
                                             <input
                                                 type="text"
-                                                value={
-                                                    form.cause
-                                                }
-                                                onChange={(
-                                                    event
-                                                ) =>
-                                                    setForm(
-                                                        (
-                                                            current
-                                                        ) => ({
-                                                            ...current,
-
-                                                            cause:
-                                                                event.target.value,
-                                                        })
-                                                    )
+                                                value={form.cause}
+                                                onChange={(event) =>
+                                                    setForm((current) => ({
+                                                        ...current,
+                                                        cause: event.target.value,
+                                                    }))
                                                 }
                                                 placeholder="e.g. pest damage, disease, weather"
                                                 className={inputClass(
                                                     false,
-                                                    Boolean(
-                                                        errors.cause
-                                                    )
+                                                    Boolean(errors.cause)
                                                 )}
                                             />
 
-
-                                            <FieldError
-                                                name="cause"
-                                            />
+                                            <FieldError name="cause" />
 
                                         </FormField>
 
@@ -1695,57 +981,37 @@ export default function StaffProductionEntries({
 
                                 </div>
 
+                                {/* REMARKS */}
+                                <div className="mt-4 min-w-0">
 
-                                <div className="mt-4">
-
-                                    <FormLabel
-                                        label="Remarks"
-                                    />
-
+                                    <FormLabel label="Remarks" />
 
                                     <textarea
                                         rows="4"
-                                        value={
-                                            form.remarks
-                                        }
-                                        onChange={(
-                                            event
-                                        ) =>
-                                            setForm(
-                                                (
-                                                    current
-                                                ) => ({
-                                                    ...current,
-
-                                                    remarks:
-                                                        event.target.value,
-                                                })
-                                            )
+                                        value={form.remarks}
+                                        onChange={(event) =>
+                                            setForm((current) => ({
+                                                ...current,
+                                                remarks: event.target.value,
+                                            }))
                                         }
                                         placeholder="Add relevant notes about this production activity..."
                                         className={`${inputClass(
                                             false,
-                                            Boolean(
-                                                errors.remarks
-                                            )
+                                            Boolean(errors.remarks)
                                         )} resize-none`}
                                     />
 
-
-                                    <FieldError
-                                        name="remarks"
-                                    />
+                                    <FieldError name="remarks" />
 
                                 </div>
 
                             </div>
 
-
-
                             {/* VALIDATION NOTE */}
-                            <div className="rounded-2xl border border-blue-100 bg-blue-50 px-4 py-4">
+                            <div className="min-w-0 rounded-2xl border border-blue-100 bg-blue-50 px-3 py-4 sm:px-4">
 
-                                <div className="flex items-start gap-3">
+                                <div className="flex min-w-0 items-start gap-3">
 
                                     <Icon
                                         icon="mdi:information-outline"
@@ -1753,14 +1019,13 @@ export default function StaffProductionEntries({
                                         className="mt-0.5 shrink-0 text-blue-700"
                                     />
 
+                                    <div className="min-w-0 flex-1">
 
-                                    <div>
-
-                                        <p className="text-sm font-semibold text-blue-800">
+                                        <p className="break-words text-sm font-semibold text-blue-800">
                                             Validation Process
                                         </p>
 
-                                        <p className="mt-1 text-sm leading-6 text-blue-700">
+                                        <p className="mt-1 break-words text-sm leading-6 text-blue-700">
                                             Submitted records are saved with a
                                             Pending status and reviewed by the
                                             Crop Department Head. If a record
@@ -1775,12 +1040,10 @@ export default function StaffProductionEntries({
 
                             </div>
 
-
-
                             {/* ACTIONS */}
-                            <div className="flex flex-col-reverse gap-3 border-t border-gray-100 pt-5 sm:flex-row sm:items-center sm:justify-between">
+                            <div className="flex min-w-0 flex-col-reverse gap-3 border-t border-gray-100 pt-5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
 
-                                <a
+                                <Link
                                     href={
                                         correctingEntry
                                             ? '/staff/submissions'
@@ -1788,27 +1051,29 @@ export default function StaffProductionEntries({
                                             ? '/staff/tasks'
                                             : '/staff/dashboard'
                                     }
-                                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-5 py-3 text-sm font-semibold text-gray-600 transition hover:bg-gray-50"
+                                    className="inline-flex min-h-12 w-full min-w-0 items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-3 text-center text-sm font-semibold text-gray-600 transition hover:bg-gray-50 sm:w-auto sm:px-5"
                                 >
+
                                     <Icon
                                         icon="mdi:arrow-left"
                                         width="18"
+                                        className="shrink-0"
                                     />
 
-                                    {correctingEntry
-                                        ? 'Back to My Submissions'
-                                        : selectedTask
-                                        ? 'Back to My Tasks'
-                                        : 'Cancel'}
-                                </a>
+                                    <span className="min-w-0 break-words">
+                                        {correctingEntry
+                                            ? 'Back to My Submissions'
+                                            : selectedTask
+                                            ? 'Back to My Tasks'
+                                            : 'Cancel'}
+                                    </span>
 
+                                </Link>
 
                                 <button
                                     type="submit"
-                                    disabled={
-                                        isSubmitting
-                                    }
-                                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-green-700 px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-60"
+                                    disabled={isSubmitting}
+                                    className="inline-flex min-h-12 w-full min-w-0 items-center justify-center gap-2 rounded-xl bg-green-700 px-4 py-3 text-center text-sm font-semibold text-white shadow-sm transition hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto sm:px-6"
                                 >
 
                                     {isSubmitting ? (
@@ -1817,7 +1082,7 @@ export default function StaffProductionEntries({
                                             <Icon
                                                 icon="mdi:loading"
                                                 width="18"
-                                                className="animate-spin"
+                                                className="shrink-0 animate-spin"
                                             />
 
                                             Submitting...
@@ -1829,6 +1094,7 @@ export default function StaffProductionEntries({
                                             <Icon
                                                 icon="mdi:file-document-refresh-outline"
                                                 width="18"
+                                                className="shrink-0"
                                             />
 
                                             Submit Corrected Entry
@@ -1840,6 +1106,7 @@ export default function StaffProductionEntries({
                                             <Icon
                                                 icon="mdi:send-outline"
                                                 width="18"
+                                                className="shrink-0"
                                             />
 
                                             Submit for Validation
@@ -1855,11 +1122,10 @@ export default function StaffProductionEntries({
 
                     </form>
 
+                                        {/* QUICK LINK */}
+                    <div className="flex w-full min-w-0 flex-col gap-3 rounded-2xl border border-green-100 bg-white p-4 shadow-sm sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
 
-                    {/* QUICK LINK */}
-                    <div className="flex flex-col gap-3 rounded-2xl border border-green-100 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
-
-                        <div className="flex items-start gap-3">
+                        <div className="flex min-w-0 flex-1 items-start gap-3">
 
                             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-green-50 text-green-700">
 
@@ -1870,14 +1136,13 @@ export default function StaffProductionEntries({
 
                             </div>
 
+                            <div className="min-w-0 flex-1">
 
-                            <div>
-
-                                <p className="font-semibold text-gray-800">
+                                <p className="break-words font-semibold text-gray-800">
                                     Need to review an earlier submission?
                                 </p>
 
-                                <p className="mt-1 text-sm text-gray-500">
+                                <p className="mt-1 break-words text-sm text-gray-500">
                                     View your complete Planting, Harvest,
                                     and Mortality submission history and validation status.
                                 </p>
@@ -1886,18 +1151,20 @@ export default function StaffProductionEntries({
 
                         </div>
 
-
-                        <a
+                        <Link
                             href="/staff/submissions"
-                            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-green-50 px-4 py-2.5 text-sm font-semibold text-green-700 transition hover:bg-green-100"
+                            className="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-green-50 px-4 py-2.5 text-center text-sm font-semibold text-green-700 transition hover:bg-green-100 sm:w-auto"
                         >
+
                             My Submissions
 
                             <Icon
                                 icon="mdi:arrow-right"
                                 width="17"
+                                className="shrink-0"
                             />
-                        </a>
+
+                        </Link>
 
                     </div>
 
@@ -1909,8 +1176,6 @@ export default function StaffProductionEntries({
     )
 }
 
-
-
 /*
 |--------------------------------------------------------------------------
 | INPUT STYLE
@@ -1921,7 +1186,7 @@ function inputClass(
     disabled = false,
     hasError = false
 ) {
-    return `w-full rounded-xl border px-4 py-3 text-sm outline-none transition ${
+    return `block min-h-12 w-full min-w-0 max-w-full rounded-xl border px-3 py-3 text-base outline-none transition sm:px-4 sm:text-sm ${
         disabled
             ? 'cursor-not-allowed border-gray-200 bg-gray-100 text-gray-500'
             : hasError
@@ -1930,25 +1195,19 @@ function inputClass(
     }`
 }
 
-
-
 /*
 |--------------------------------------------------------------------------
 | FORM FIELD
 |--------------------------------------------------------------------------
 */
 
-function FormField({
-    children,
-}) {
+function FormField({ children }) {
     return (
-        <div>
+        <div className="w-full min-w-0 max-w-full">
             {children}
         </div>
     )
 }
-
-
 
 /*
 |--------------------------------------------------------------------------
@@ -1961,7 +1220,7 @@ function FormLabel({
     required = false,
 }) {
     return (
-        <label className="mb-2 block text-sm font-semibold text-gray-700">
+        <label className="mb-2 block break-words text-sm font-semibold text-gray-700">
 
             {label}
 
@@ -1975,8 +1234,6 @@ function FormLabel({
     )
 }
 
-
-
 /*
 |--------------------------------------------------------------------------
 | SECTION TITLE
@@ -1989,27 +1246,24 @@ function SectionTitle({
     description,
 }) {
     return (
-        <div className="flex items-start gap-3">
+        <div className="flex min-w-0 items-start gap-3">
 
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-green-50 text-green-700">
 
                 <Icon
-                    icon={
-                        icon
-                    }
+                    icon={icon}
                     width="19"
                 />
 
             </div>
 
+            <div className="min-w-0 flex-1">
 
-            <div>
-
-                <h3 className="font-bold text-gray-900">
+                <h3 className="break-words font-bold text-gray-900">
                     {title}
                 </h3>
 
-                <p className="mt-1 text-xs leading-5 text-gray-500">
+                <p className="mt-1 break-words text-xs leading-5 text-gray-500">
                     {description}
                 </p>
 

@@ -148,9 +148,13 @@ class BusinessHeadHarvestRecordsController extends Controller
                             'pricing.price_per_unit'
                         )
                         ->whereColumn(
-                            'pricing.crop_id',
-                            'production_entries.crop_id'
-                        )
+    'pricing.crop_id',
+    'production_entries.crop_id'
+)
+->whereColumn(
+    'pricing.unit',
+    'production_entries.unit'
+)
                         ->whereRaw(
                             "
                             STR_TO_DATE(
@@ -206,9 +210,13 @@ class BusinessHeadHarvestRecordsController extends Controller
                             "
                         )
                         ->whereColumn(
-                            'pricing.crop_id',
-                            'production_entries.crop_id'
-                        )
+    'pricing.crop_id',
+    'production_entries.crop_id'
+)
+->whereColumn(
+    'pricing.unit',
+    'production_entries.unit'
+)
                         ->whereRaw(
                             "
                             STR_TO_DATE(

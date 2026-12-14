@@ -260,10 +260,13 @@ $inactiveUsers = User::query()
         );
     }
 
-   public function update(
-    Request $request,
-    User $user
-) {
+   public function update(Request $request, User $user)
+{
+    abort_if(
+        (int) $user->role_id === 1,
+        403,
+        'The Director account cannot be modified here.'
+    );
     $validated = $request->validate(
         [
             'name' => [

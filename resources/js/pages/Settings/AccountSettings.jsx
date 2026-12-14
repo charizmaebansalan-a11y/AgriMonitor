@@ -1,8 +1,5 @@
 import { Icon } from '@iconify/react'
-import {
-    Head,
-    useForm,
-} from '@inertiajs/react'
+import { Head, useForm } from '@inertiajs/react'
 import { useState } from 'react'
 
 import ManagementLayout from '../../components/ManagementLayout'
@@ -10,93 +7,19 @@ import ManagementLayout from '../../components/ManagementLayout'
 import {
     businessOfficeMenu,
     directorMenu,
+    cropHeadMenu,
 } from '../../components/managementMenus'
-
-
-/*
-|--------------------------------------------------------------------------
-| CROP DEPARTMENT HEAD MENU
-|--------------------------------------------------------------------------
-|
-| Local menu only for Crop Head pages for now.
-| Director and Business Office Head remain in managementMenus.js.
-|
-*/
-
-const cropHeadMenu = [
-    {
-        page: 'dashboard',
-        label: 'Dashboard',
-        href: '/crop-head/dashboard',
-        icon: 'mdi:view-dashboard-outline',
-    },
-    {
-        page: 'staff-accounts',
-        label: 'Staff Account Management',
-        href: '/crop-head/staff-accounts',
-        icon: 'mdi:account-group-outline',
-    },
-    {
-        page: 'validation',
-        label: 'Validation',
-        href: '/crop-head/validation',
-        icon: 'mdi:clipboard-check-outline',
-    },
-    {
-        page: 'tasks',
-        label: 'Task Management',
-        href: '/crop-head/task-management',
-        icon: 'mdi:clipboard-list-outline',
-    },
-    {
-        page: 'inventory',
-        label: 'Inventory Movement',
-        href: '/crop-head/inventory-movement',
-        icon: 'mdi:swap-horizontal',
-    },
-    /*
-    {
-        page: 'analytics',
-        label: 'Analytics',
-        href: '/crop-head/descriptive-analytics',
-        icon: 'mdi:chart-box-outline',
-    },
-    */
-    {
-        page: 'reports',
-        label: 'Reports',
-        href: '/crop-head/reports',
-        icon: 'mdi:file-chart-outline',
-    },
-    {
-        page: 'forecast',
-        label: 'Forecast Results',
-        href: '/crop-head/forecast-results',
-        icon: 'mdi:chart-line',
-    },
-]
-
 
 export default function AccountSettings({
     account = {},
 }) {
-    const role =
-        account?.role || ''
+    const role = account?.role || ''
 
+    const isDirector = role === 'Director'
 
-    const isDirector =
-        role === 'Director'
+    const isCropHead = role === 'Crop Department Head'
 
-
-    const isCropHead =
-        role ===
-        'Crop Department Head'
-
-
-    const isBusinessHead =
-        role ===
-        'Business Office Head'
-
+    const isBusinessHead = role === 'Business Office Head'
 
     /*
     |--------------------------------------------------------------------------
@@ -104,13 +27,9 @@ export default function AccountSettings({
     |--------------------------------------------------------------------------
     */
 
-    const emailForm =
-        useForm({
-            email:
-                account?.email ||
-                '',
-        })
-
+    const emailForm = useForm({
+        email: account?.email || '',
+    })
 
     /*
     |--------------------------------------------------------------------------
@@ -118,18 +37,11 @@ export default function AccountSettings({
     |--------------------------------------------------------------------------
     */
 
-    const passwordForm =
-        useForm({
-            current_password:
-                '',
-
-            password:
-                '',
-
-            password_confirmation:
-                '',
-        })
-
+    const passwordForm = useForm({
+        current_password: '',
+        password: '',
+        password_confirmation: '',
+    })
 
     /*
     |--------------------------------------------------------------------------
@@ -137,110 +49,64 @@ export default function AccountSettings({
     |--------------------------------------------------------------------------
     */
 
-    const layoutConfig =
-        isDirector
+    const layoutConfig = isDirector
+        ? {
+              role: 'Director',
+              subtitle: 'Executive Management',
+              menuTitle: 'Director Menu',
+              menuItems: directorMenu,
+              storageKey: 'agrimonitor-director-sidebar-scroll',
+          }
+        : isCropHead
+          ? {
+                role: 'Crop Department Head',
+                subtitle: 'Crop Department',
+                menuTitle: 'Crop Head Menu',
+                menuItems: cropHeadMenu,
+                storageKey: 'agrimonitor-crop-head-sidebar-scroll',
+            }
+          : isBusinessHead
             ? {
-                  role:
-                      'Director',
-
-                  subtitle:
-                      'Executive Management',
-
-                  menuTitle:
-                      'Director Menu',
-
-                  menuItems:
-                      directorMenu,
-
-                  storageKey:
-                      'agrimonitor-director-sidebar-scroll',
+                  role: 'Business Office Head',
+                  subtitle: 'Business Office',
+                  menuTitle: 'Business Office Menu',
+                  menuItems: businessOfficeMenu,
+                  storageKey: 'agrimonitor-business-head-sidebar-scroll',
               }
-            : isCropHead
-              ? {
-                    role:
-                        'Crop Department Head',
+            : {
+                  role: role || 'Department Staff',
+                  subtitle: 'Crop Production',
+                  menuTitle: 'Staff Menu',
 
-                    subtitle:
-                        'Crop Department',
+                  menuItems: [
+                      {
+                          page: 'dashboard',
+                          label: 'Dashboard',
+                          href: '/staff/dashboard',
+                          icon: 'mdi:view-dashboard-outline',
+                      },
+                      {
+                          page: 'tasks',
+                          label: 'My Tasks',
+                          href: '/staff/tasks',
+                          icon: 'mdi:clipboard-text-outline',
+                      },
+                      {
+                          page: 'production',
+                          label: 'Production Entries',
+                          href: '/staff/production-entries',
+                          icon: 'mdi:file-document-edit-outline',
+                      },
+                      {
+                          page: 'submissions',
+                          label: 'My Submissions',
+                          href: '/staff/submissions',
+                          icon: 'mdi:history',
+                      },
+                  ],
 
-                    menuTitle:
-                        'Crop Head Menu',
-
-                    menuItems:
-                        cropHeadMenu,
-
-                    storageKey:
-                        'agrimonitor-crop-head-sidebar-scroll',
-                }
-              : isBusinessHead
-                ? {
-                      role:
-                          'Business Office Head',
-
-                      subtitle:
-                          'Business Office',
-
-                      menuTitle:
-                          'Business Office Menu',
-
-                      menuItems:
-                          businessOfficeMenu,
-
-                      storageKey:
-                          'agrimonitor-business-head-sidebar-scroll',
-                  }
-                : {
-                      role:
-                          role ||
-                          'Department Staff',
-
-                      subtitle:
-                          'Crop Production',
-
-                      menuTitle:
-                          'Staff Menu',
-
-                      /*
-                      |--------------------------------------------------------------------------
-                      | STAFF MENU
-                      |--------------------------------------------------------------------------
-                      |
-                      | Staff pages are still using their existing sidebar structure.
-                      | We will revise Staff when we reach that role.
-                      |
-                      */
-
-                      menuItems: [
-    {
-        page: 'dashboard',
-        label: 'Dashboard',
-        href: '/staff/dashboard',
-        icon: 'mdi:view-dashboard-outline',
-    },
-    {
-        page: 'tasks',
-        label: 'My Tasks',
-        href: '/staff/tasks',
-        icon: 'mdi:clipboard-text-outline',
-    },
-    {
-        page: 'production',
-        label: 'Production Entries',
-        href: '/staff/production-entries',
-        icon: 'mdi:file-document-edit-outline',
-    },
-    {
-        page: 'submissions',
-        label: 'My Submissions',
-        href: '/staff/submissions',
-        icon: 'mdi:history',
-    },
-],
-
-                      storageKey:
-                          'agrimonitor-staff-sidebar-scroll',
-                  }
-
+                  storageKey: 'agrimonitor-staff-sidebar-scroll',
+              }
 
     /*
     |--------------------------------------------------------------------------
@@ -248,21 +114,15 @@ export default function AccountSettings({
     |--------------------------------------------------------------------------
     */
 
-    const submitEmail =
-        (event) => {
-            event.preventDefault()
+    const submitEmail = (event) => {
+        event.preventDefault()
 
-            emailForm.clearErrors()
+        emailForm.clearErrors()
 
-            emailForm.patch(
-                '/account/settings/email',
-                {
-                    preserveScroll:
-                        true,
-                }
-            )
-        }
-
+        emailForm.patch('/account/settings/email', {
+            preserveScroll: true,
+        })
+    }
 
     /*
     |--------------------------------------------------------------------------
@@ -270,104 +130,77 @@ export default function AccountSettings({
     |--------------------------------------------------------------------------
     */
 
-    const submitPassword =
-        (event) => {
-            event.preventDefault()
+    const submitPassword = (event) => {
+        event.preventDefault()
 
-            passwordForm.clearErrors()
+        passwordForm.clearErrors()
 
-            passwordForm.patch(
-                '/account/settings/password',
-                {
-                    preserveScroll:
-                        true,
+        passwordForm.patch('/account/settings/password', {
+            preserveScroll: true,
 
-                    onSuccess:
-                        () => {
-                            passwordForm.reset(
-                                'current_password',
-                                'password',
-                                'password_confirmation'
-                            )
-                        },
-                }
-            )
-        }
-
+            onSuccess: () => {
+                passwordForm.reset(
+                    'current_password',
+                    'password',
+                    'password_confirmation'
+                )
+            },
+        })
+    }
 
     return (
         <>
-
             <Head title="Account Settings" />
-
 
             <ManagementLayout
                 user={account}
-                role={
-                    layoutConfig.role
-                }
-                subtitle={
-                    layoutConfig.subtitle
-                }
-                menuTitle={
-                    layoutConfig.menuTitle
-                }
+                role={layoutConfig.role}
+                subtitle={layoutConfig.subtitle}
+                menuTitle={layoutConfig.menuTitle}
                 activePage="settings"
-                menuItems={
-                    layoutConfig.menuItems
-                }
-                storageKey={
-                    layoutConfig.storageKey
-                }
+                menuItems={layoutConfig.menuItems}
+                storageKey={layoutConfig.storageKey}
             >
-
-                <div className="space-y-6">
-
+                <div className="w-full min-w-0 max-w-full space-y-6">
 
                     {/* HERO */}
-                    <section className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#064e3b] via-[#076b50] to-[#0f766e] p-5 text-white shadow-lg sm:p-7">
+                    <section className="relative min-w-0 overflow-hidden rounded-3xl bg-gradient-to-r from-[#064e3b] via-[#076b50] to-[#0f766e] p-5 text-white shadow-lg sm:p-7">
 
                         <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full border-[38px] border-white/5" />
 
-
-                        <div className="relative max-w-3xl">
+                        <div className="relative min-w-0 max-w-3xl">
 
                             <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-xs font-semibold text-green-100">
 
                                 <Icon
                                     icon="mdi:cog-outline"
                                     width="17"
+                                    className="shrink-0"
                                 />
 
                                 Account Management
 
                             </div>
 
-
-                            <h1 className="mt-4 text-2xl font-bold sm:text-3xl">
+                            <h1 className="mt-4 break-words text-2xl font-bold sm:text-3xl">
                                 Account Settings
                             </h1>
 
-
-                            <p className="mt-2 max-w-2xl text-sm leading-6 text-green-100 sm:text-base">
-                                Review your account
-                                information and securely
-                                update your sign-in email
-                                and password.
+                            <p className="mt-2 max-w-2xl break-words text-sm leading-6 text-green-100 sm:text-base">
+                                Review your account information
+                                and securely update your sign-in
+                                email and password.
                             </p>
 
                         </div>
 
                     </section>
 
-
-
                     {/* PROFILE + EMAIL */}
-                    <section className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-
+                    <section className="grid w-full min-w-0 grid-cols-1 gap-6 xl:grid-cols-2">
 
                         {/* PROFILE */}
-                        <div className="rounded-3xl border border-green-100 bg-white p-5 shadow-sm sm:p-6">
+                        <div className="w-full min-w-0 rounded-3xl border border-green-100 bg-white p-4 shadow-sm sm:p-6">
 
                             <SectionTitle
                                 icon="mdi:account-circle-outline"
@@ -376,24 +209,17 @@ export default function AccountSettings({
                                 subtitle="Your account name and assigned system role."
                             />
 
-
-                            <div className="space-y-4">
+                            <div className="min-w-0 space-y-4">
 
                                 <FormField
                                     label="Full Name"
-                                    value={
-                                        account?.name ||
-                                        ''
-                                    }
+                                    value={account?.name || ''}
                                     disabled
                                 />
 
-
                                 <FormField
                                     label="Role"
-                                    value={
-                                        role
-                                    }
+                                    value={role}
                                     disabled
                                 />
 
@@ -401,15 +227,11 @@ export default function AccountSettings({
 
                         </div>
 
-
-
                         {/* CHANGE EMAIL */}
                         <form
-                            onSubmit={
-                                submitEmail
-                            }
+                            onSubmit={submitEmail}
                             noValidate
-                            className="rounded-3xl border border-green-100 bg-white p-5 shadow-sm sm:p-6"
+                            className="w-full min-w-0 rounded-3xl border border-green-100 bg-white p-4 shadow-sm sm:p-6"
                         >
 
                             <SectionTitle
@@ -419,41 +241,25 @@ export default function AccountSettings({
                                 subtitle="Update the email address used to sign in to AgriMonitor."
                             />
 
-
                             <FormField
                                 label="Email Address"
                                 type="email"
-                                value={
-                                    emailForm
-                                        .data
-                                        .email
-                                }
-                                onChange={(
-                                    event
-                                ) =>
+                                value={emailForm.data.email}
+                                onChange={(event) =>
                                     emailForm.setData(
                                         'email',
-                                        event
-                                            .target
-                                            .value
+                                        event.target.value
                                     )
                                 }
-                                error={
-                                    emailForm
-                                        .errors
-                                        .email
-                                }
+                                error={emailForm.errors.email}
                             />
 
-
-                            <div className="mt-5 flex justify-stretch sm:justify-end">
+                            <div className="mt-5 flex min-w-0 justify-end">
 
                                 <button
                                     type="submit"
-                                    disabled={
-                                        emailForm.processing
-                                    }
-                                    className="w-full rounded-xl bg-green-700 px-5 py-3 text-sm font-semibold text-white transition hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+                                    disabled={emailForm.processing}
+                                    className="min-h-11 w-full rounded-xl bg-green-700 px-5 py-3 text-sm font-semibold text-white transition hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
                                 >
 
                                     {emailForm.processing
@@ -468,15 +274,11 @@ export default function AccountSettings({
 
                     </section>
 
-
-
                     {/* CHANGE PASSWORD */}
                     <form
-                        onSubmit={
-                            submitPassword
-                        }
+                        onSubmit={submitPassword}
                         noValidate
-                        className="rounded-3xl border border-green-100 bg-white p-5 shadow-sm sm:p-6"
+                        className="w-full min-w-0 rounded-3xl border border-green-100 bg-white p-4 shadow-sm sm:p-6"
                     >
 
                         <SectionTitle
@@ -486,103 +288,66 @@ export default function AccountSettings({
                             subtitle="Enter your current password before setting a new password."
                         />
 
-
-                        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-
+                        <div className="grid w-full min-w-0 grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
 
                             {/* CURRENT PASSWORD */}
                             <FormField
                                 label="Current Password"
                                 type="password"
                                 value={
-                                    passwordForm
-                                        .data
-                                        .current_password
+                                    passwordForm.data.current_password
                                 }
-                                onChange={(
-                                    event
-                                ) =>
+                                onChange={(event) =>
                                     passwordForm.setData(
                                         'current_password',
-                                        event
-                                            .target
-                                            .value
+                                        event.target.value
                                     )
                                 }
                                 error={
-                                    passwordForm
-                                        .errors
-                                        .current_password
+                                    passwordForm.errors.current_password
                                 }
                             />
-
-
 
                             {/* NEW PASSWORD */}
                             <FormField
                                 label="New Password"
                                 type="password"
-                                value={
-                                    passwordForm
-                                        .data
-                                        .password
-                                }
-                                onChange={(
-                                    event
-                                ) =>
+                                value={passwordForm.data.password}
+                                onChange={(event) =>
                                     passwordForm.setData(
                                         'password',
-                                        event
-                                            .target
-                                            .value
+                                        event.target.value
                                     )
                                 }
-                                error={
-                                    passwordForm
-                                        .errors
-                                        .password
-                                }
+                                error={passwordForm.errors.password}
                             />
-
-
 
                             {/* CONFIRM PASSWORD */}
                             <FormField
                                 label="Confirm New Password"
                                 type="password"
                                 value={
-                                    passwordForm
-                                        .data
-                                        .password_confirmation
+                                    passwordForm.data.password_confirmation
                                 }
-                                onChange={(
-                                    event
-                                ) =>
+                                onChange={(event) =>
                                     passwordForm.setData(
                                         'password_confirmation',
-                                        event
-                                            .target
-                                            .value
+                                        event.target.value
                                     )
                                 }
                                 error={
-                                    passwordForm
-                                        .errors
-                                        .password_confirmation
+                                    passwordForm.errors.password_confirmation
                                 }
                             />
 
                         </div>
 
-
-                        <div className="mt-5 flex justify-stretch sm:justify-end">
+                        <div className="mt-5 flex min-w-0 justify-end">
 
                             <button
                                 type="submit"
-                                disabled={
-                                    passwordForm.processing
-                                }
-                                className="w-full rounded-xl bg-green-700 px-5 py-3 text-sm font-semibold text-white transition hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+                                disabled={passwordForm.processing}
+                                className="min-h-11 w-full rounded-xl bg-green-700 px-5 py-3 text-sm font-semibold text-white transition hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
                             >
 
                                 {passwordForm.processing
@@ -603,8 +368,6 @@ export default function AccountSettings({
     )
 }
 
-
-
 /*
 |--------------------------------------------------------------------------
 | SECTION TITLE
@@ -618,7 +381,7 @@ function SectionTitle({
     subtitle,
 }) {
     return (
-        <div className="mb-5 flex items-start gap-3">
+        <div className="mb-5 flex min-w-0 items-start gap-3">
 
             <div
                 className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${iconClass}`}
@@ -631,10 +394,9 @@ function SectionTitle({
 
             </div>
 
+            <div className="min-w-0 flex-1">
 
-            <div className="min-w-0">
-
-                <h2 className="text-lg font-bold leading-tight text-gray-900">
+                <h2 className="break-words text-lg font-bold leading-tight text-gray-900">
                     {title}
                 </h2>
 
@@ -647,8 +409,6 @@ function SectionTitle({
         </div>
     )
 }
-
-
 
 /*
 |--------------------------------------------------------------------------
@@ -664,45 +424,30 @@ function FormField({
     disabled = false,
     error,
 }) {
-    const [
-        showPassword,
-        setShowPassword,
-    ] = useState(false)
+    const [showPassword, setShowPassword] = useState(false)
 
-
-    const isPassword =
-        type === 'password'
-
+    const isPassword = type === 'password'
 
     const inputType =
-        isPassword &&
-        showPassword
+        isPassword && showPassword
             ? 'text'
             : type
 
-
     return (
-        <div>
+        <div className="w-full min-w-0">
 
-            <label className="mb-2 block text-sm font-medium text-gray-600">
+            <label className="mb-2 block break-words text-sm font-medium text-gray-600">
                 {label}
             </label>
 
-
-            <div className="relative">
+            <div className="relative w-full min-w-0">
 
                 <input
                     type={inputType}
-                    value={
-                        value ?? ''
-                    }
-                    onChange={
-                        onChange
-                    }
-                    disabled={
-                        disabled
-                    }
-                    className={`w-full rounded-xl border px-4 py-3 outline-none transition ${
+                    value={value ?? ''}
+                    onChange={onChange}
+                    disabled={disabled}
+                    className={`block w-full min-w-0 max-w-full rounded-xl border px-4 py-3 text-base outline-none transition ${
                         isPassword
                             ? 'pr-12'
                             : ''
@@ -715,52 +460,46 @@ function FormField({
                     }`}
                 />
 
+                {isPassword && !disabled && (
 
-                {isPassword &&
-                    !disabled && (
+                    <button
+                        type="button"
+                        onClick={() =>
+                            setShowPassword(
+                                (current) => !current
+                            )
+                        }
+                        className="absolute inset-y-0 right-0 flex w-12 items-center justify-center text-gray-400 transition hover:text-green-700"
+                        aria-label={
+                            showPassword
+                                ? `Hide ${label}`
+                                : `Show ${label}`
+                        }
+                        title={
+                            showPassword
+                                ? 'Hide password'
+                                : 'Show password'
+                        }
+                    >
 
-                        <button
-                            type="button"
-                            onClick={() =>
-                                setShowPassword(
-                                    (
-                                        current
-                                    ) =>
-                                        !current
-                                )
-                            }
-                            className="absolute inset-y-0 right-0 flex w-12 items-center justify-center text-gray-400 transition hover:text-green-700"
-                            aria-label={
+                        <Icon
+                            icon={
                                 showPassword
-                                    ? `Hide ${label}`
-                                    : `Show ${label}`
+                                    ? 'mdi:eye-off-outline'
+                                    : 'mdi:eye-outline'
                             }
-                            title={
-                                showPassword
-                                    ? 'Hide password'
-                                    : 'Show password'
-                            }
-                        >
+                            width="21"
+                        />
 
-                            <Icon
-                                icon={
-                                    showPassword
-                                        ? 'mdi:eye-off-outline'
-                                        : 'mdi:eye-outline'
-                                }
-                                width="21"
-                            />
+                    </button>
 
-                        </button>
-
-                    )}
+                )}
 
             </div>
 
-
             {error && (
 
-                <p className="mt-2 text-sm text-red-600">
+                <p className="mt-2 break-words text-sm text-red-600">
                     {error}
                 </p>
 

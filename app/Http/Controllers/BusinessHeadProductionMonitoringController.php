@@ -72,7 +72,13 @@ class BusinessHeadProductionMonitoringController extends Controller
 
        $dateFilters = $request->validate([
     'date_from' => ['nullable', 'date_format:Y-m-d'],
-    'date_to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:date_from'],
+    'date_to' => [
+        'nullable',
+        'date_format:Y-m-d',
+        ...($request->filled('date_from')
+            ? ['after_or_equal:date_from']
+            : []),
+    ],
 ]);
 
 $dateFrom = $dateFilters['date_from'] ?? null;
@@ -182,9 +188,13 @@ if ($category) {
                                 'pricing.price_per_unit'
                             )
                             ->whereColumn(
-                                'pricing.crop_id',
-                                'production_entries.crop_id'
-                            )
+    'pricing.crop_id',
+    'production_entries.crop_id'
+)
+->whereColumn(
+    'pricing.unit',
+    'production_entries.unit'
+)
                             ->whereRaw(
                                 "
                                 STR_TO_DATE(

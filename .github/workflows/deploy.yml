@@ -1,4 +1,3 @@
-
 name: AgriMonitor Deployment
 
 on:
@@ -55,11 +54,17 @@ jobs:
               "ftp://$FTP_SERVER/$2"
           }
 
-          for folder in app resources routes; do
+          for folder in app resources; do
             while IFS= read -r -d '' file; do
               upload "$file" "agrimonitor_backend/$file"
             done < <(git ls-files -z "$folder/")
           done
+
+          upload bootstrap/app.php agrimonitor_backend/bootstrap/app.php
+
+          while IFS= read -r -d '' file; do
+            upload "$file" "agrimonitor_backend/$file"
+          done < <(git ls-files -z routes/)
 
           while IFS= read -r -d '' file; do
             upload "$file" "${file#public/}"

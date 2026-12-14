@@ -140,6 +140,7 @@ class BusinessHeadCropMasterController extends Controller
         $this->authorizeBusinessHead();
 
         $validated = $request->validate([
+            'confirm_unit_correction' => ['nullable', 'boolean'],
             'name' => [
                 'required',
                 'string',
@@ -169,46 +170,109 @@ $unit = $this->normalizeUnit($validated['unit']);
         }
 
         DB::transaction(function () use (
-            $crop,
-            $name,
-            $category,
-            $unit
-        ) {
+    $crop,
+    $name,
+    $category,
+    $unit,
+    $request
+) {
             $lockedCrop = Crop::query()
                 ->whereKey($crop->id)
                 ->lockForUpdate()
                 ->firstOrFail();
 
-           $unitChanged = $unit !== trim((string) $lockedCrop->unit);
-$categoryChanged = $category !== trim((string) $lockedCrop->category);
+$oldUnit = trim((string) $lockedCrop->unit);
 
-if ($unitChanged || $categoryChanged) {
-                $hasProduction = DB::table('production_entries')
-                    ->where('crop_id', $lockedCrop->id)
-                    ->exists();
+$unitChanged = $unit !== $oldUnit;
 
-                $hasInventory = DB::table('inventory_movements')
-                    ->where('crop_id', $lockedCrop->id)
-                    ->exists();
+$categoryChanged =
+    $category !== trim((string) $lockedCrop->category);
 
-                $hasPricing = DB::table('crop_pricing')
-                    ->where('crop_id', $lockedCrop->id)
-                    ->exists();
+$relatedTables = [
+    'production_entries',
+    'inventory_movements',
+    'crop_pricing',
+];
 
-                if ($hasProduction || $hasInventory || $hasPricing) {
+if ($categoryChanged) {
+    foreach ($relatedTables as $table) {
+        if (
+            DB::table($table)
+                ->where('crop_id', $lockedCrop->id)
+                ->exists()
+        ) {
+            throw ValidationException::withMessages([
+                'category' =>
+                    'Category changes are restricted because this crop has related records.',
+            ]);
+        }
+    }
+}
+
+if ($unitChanged) {
+    if (
+    !$lockedCrop->is_active &&
+    DB::table('forecast_results')
+        ->where('crop_id', $lockedCrop->id)
+        ->exists()
+) {
     throw ValidationException::withMessages([
-        $unitChanged ? 'unit' : 'category' =>
-            'This crop has related records. Changes to its unit or category '
-            . 'are restricted until historical data and forecasting '
-            . 'dependencies are validated.',
+        'unit' => 'Inactive crop forecasts must be reviewed before correcting the unit.',
     ]);
 }
-            }
 
-            $lockedCrop->name = $name;
-            $lockedCrop->category = $category;
-            $lockedCrop->unit = $unit;
-            $lockedCrop->save();
+if (
+    DB::table('production_tasks')
+        ->where('crop_id', $lockedCrop->id)
+        ->whereIn('status', ['Open', 'For Validation', 'Rejected'])
+        ->exists()
+) {
+    throw ValidationException::withMessages([
+        'unit' => 'Resolve unfinished production tasks before correcting the unit.',
+    ]);
+}
+
+    if (!$request->boolean('confirm_unit_correction')) {
+    throw ValidationException::withMessages([
+        'unit' => 'Please confirm the unit correction first.',
+    ]);
+}
+
+    foreach ($relatedTables as $table) {
+        $hasDifferentUnits = DB::table($table)
+            ->where('crop_id', $lockedCrop->id)
+            ->where(function ($query) use ($oldUnit) {
+                $query->where('unit', '<>', $oldUnit)
+                    ->orWhereNull('unit');
+            })
+            ->exists();
+
+        if ($hasDifferentUnits) {
+            throw ValidationException::withMessages([
+                'unit' =>
+                    'This crop contains different historical units. Please validate these records before correcting the unit.',
+            ]);
+        }
+    }
+
+    foreach ($relatedTables as $table) {
+        DB::table($table)
+            ->where('crop_id', $lockedCrop->id)
+            ->where('unit', $oldUnit)
+            ->update([
+                'unit' => $unit,
+            ]);
+    }
+}
+
+$lockedCrop->name = $name;
+$lockedCrop->category = $category;
+$lockedCrop->unit = $unit;
+$lockedCrop->save();
+if ($unitChanged && $lockedCrop->is_active) {
+    app(\App\Services\ForecastService::class)
+        ->generateSmaForecasts((int) $lockedCrop->id);
+}
         });
 
         return redirect()

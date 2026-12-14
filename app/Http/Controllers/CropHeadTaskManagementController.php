@@ -549,10 +549,10 @@ class CropHeadTaskManagementController extends Controller
                         'production_task_id',
                         $task->id
                     )
-                    ->where(
-                        'status',
-                        'Pending'
-                    )
+                    ->whereIn(
+    'status',
+    ['Pending', 'In Progress']
+)
                     ->update([
                         'status' =>
                             'Cancelled',

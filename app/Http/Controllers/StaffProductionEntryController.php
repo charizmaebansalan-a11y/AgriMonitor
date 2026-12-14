@@ -132,123 +132,223 @@ class StaffProductionEntryController extends Controller
         'remarks' => 'nullable|string',
     ]);
 
-        // The Crop Master List is the source of truth for production units.
-    $crop = \App\Models\Crop::findOrFail($validated['crop_id']);
+    return \Illuminate\Support\Facades\DB::transaction(
+        function () use ($validated, $user) {
 
-    $normalizeUnit = static function ($value): string {
-        $value = strtolower(trim((string) $value));
+            $crop = Crop::whereKey($validated['crop_id'])
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        return match ($value) {
-            'per kilo', 'per kg', 'kilo', 'kilogram', 'kilograms' => 'kg',
-            'per piece', 'per pcs', 'piece', 'pieces' => 'pcs',
-            'per nut' => 'nut',
-            default => $value,
-        };
-    };
+            $normalizeUnit = static function ($value): string {
+                $value = strtolower(trim((string) $value));
 
-    $masterUnit = $normalizeUnit($crop->unit);
-    $submittedUnit = $normalizeUnit($validated['unit']);
+                return match ($value) {
+                    'per kilo', 'per kg', 'kilo', 'kilogram', 'kilograms' => 'kg',
+                    'per piece', 'per pcs', 'piece', 'pieces' => 'pcs',
+                    'per nut' => 'nut',
+                    default => $value,
+                };
+            };
 
-    if ($submittedUnit !== $masterUnit) {
-        throw \Illuminate\Validation\ValidationException::withMessages([
-            'unit' => 'The selected unit does not match the Crop Master List. '
-                . 'Please use the correct unit for this crop.',
-        ]);
-    }
+            $masterUnit = $normalizeUnit($crop->unit);
+            $submittedUnit = $normalizeUnit($validated['unit']);
 
-    // Always save the standardized Crop Master unit.
-    $validated['unit'] = $masterUnit;
-    
-    $assignment = null;
+            if ($submittedUnit !== $masterUnit) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'unit' => 'The selected unit does not match the Crop Master List. Please use the correct unit for this crop.',
+                ]);
+            }
 
-    if (!empty($validated['task_assignment_id'])) {
-        $assignment = TaskAssignment::with('task.crop')
-            ->where('id', $validated['task_assignment_id'])
-            ->where('user_id', $user->id)
-            ->where('assignment_role', 'Encoder')
-            ->where('status', 'In Progress')
-            ->firstOrFail();
-    } else {
-        $assignment = TaskAssignment::with('task.crop')
-            ->where('user_id', $user->id)
-            ->where('assignment_role', 'Encoder')
-            ->where('status', 'In Progress')
-            ->whereHas('task', function ($query) use ($validated) {
-                $query->where('crop_id', $validated['crop_id'])
-                    ->where('task_type', $validated['entry_type']);
-            })
-            ->orderByDesc('id')
-            ->first();
-    }
+            $validated['unit'] = $masterUnit;
 
-    if ($assignment) {
-        $validated['task_assignment_id'] = $assignment->id;
+            $assignment = null;
+            $originalEntry = null;
 
-        if ((int) $validated['crop_id'] !== (int) $assignment->task->crop_id) {
-            abort(403, 'Selected crop does not match the assigned task.');
-        }
+            /*
+            |--------------------------------------------------------------------------
+            | CORRECTION OF REJECTED ENTRY
+            |--------------------------------------------------------------------------
+            */
 
-        if ($validated['entry_type'] !== $assignment->task->task_type) {
-            abort(403, 'Entry type does not match the assigned task.');
-        }
-    }
+            if (!empty($validated['corrects_entry_id'])) {
+                $originalEntry = ProductionEntry::where(
+                    'id',
+                    $validated['corrects_entry_id']
+                )
+                    ->where('encoded_by', $user->id)
+                    ->where('status', 'Rejected')
+                    ->lockForUpdate()
+                    ->firstOrFail();
 
-    if (!empty($validated['corrects_entry_id'])) {
-    $originalEntry = ProductionEntry::where('id', $validated['corrects_entry_id'])
-        ->where('encoded_by', $user->id)
-        ->where('status', 'Rejected')
-        ->firstOrFail();
+                $alreadyCorrected = ProductionEntry::where(
+                    'corrects_entry_id',
+                    $originalEntry->id
+                )->exists();
 
-    $alreadyCorrected = ProductionEntry::where('corrects_entry_id', $originalEntry->id)->exists();
+                if ($alreadyCorrected) {
+                    return redirect('/staff/production-entries')
+                        ->with(
+                            'error',
+                            'A corrected entry has already been submitted for this rejected record.'
+                        );
+                }
 
-    if ($alreadyCorrected) {
-        return redirect('/staff/production-entries')
-            ->with('error', 'A corrected entry has already been submitted for this rejected record.');
-    }
+                if (
+                    (int) $validated['crop_id'] !== (int) $originalEntry->crop_id
+                    || $validated['entry_type'] !== $originalEntry->entry_type
+                ) {
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        'crop_id' => 'A corrected entry must retain the original crop and entry type.',
+                    ]);
+                }
 
-    if ($originalEntry->task_assignment_id) {
-        $validated['task_assignment_id'] = $originalEntry->task_assignment_id;
+                $validated['task_assignment_id'] =
+                    $originalEntry->task_assignment_id;
 
-        $assignment = TaskAssignment::with('task.crop')
-            ->where('id', $originalEntry->task_assignment_id)
-            ->where('user_id', $user->id)
-            ->where('assignment_role', 'Encoder')
-            ->first();
-    }
-}
+                if ($originalEntry->task_assignment_id) {
+                    $assignment = TaskAssignment::with('task.crop')
+                        ->where('id', $originalEntry->task_assignment_id)
+                        ->where('user_id', $user->id)
+                        ->where('assignment_role', 'Encoder')
+                        ->lockForUpdate()
+                        ->firstOrFail();
+                }
 
-    $entry = new ProductionEntry();
-    $entry->corrects_entry_id = $validated['corrects_entry_id'] ?? null;
-    $entry->task_assignment_id = $validated['task_assignment_id'] ?? null;
-    $entry->crop_id = $validated['crop_id'];
-    $entry->entry_type = $validated['entry_type'];
-    $entry->quantity = $validated['quantity'];
-    $entry->unit = $validated['unit'];
-    $entry->cause = $validated['entry_type'] === 'Mortality'
-        ? ($validated['cause'] ?? null)
-        : null;
-    $entry->encoded_by = $user->id;
-    $entry->approved_by = null;
-    $entry->status = 'Pending';
-    $entry->entry_date = $validated['entry_date'];
-    $entry->remarks = $validated['remarks'] ?? null;
-    $entry->save();
+            } else {
 
-    if ($assignment) {
-    TaskAssignment::where('production_task_id', $assignment->production_task_id)
-        ->whereIn('status', ['Pending', 'In Progress'])
-        ->update([
-            'status' => 'Done',
-            'completed_at' => now(),
-        ]);
+                /*
+                |--------------------------------------------------------------------------
+                | NEW PRODUCTION ENTRY
+                |--------------------------------------------------------------------------
+                */
 
-    $assignment->task?->update([
-        'status' => 'For Validation',
-    ]);
-}
+                if (!$crop->is_active) {
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        'crop_id' => 'The selected crop is no longer active.',
+                    ]);
+                }
 
-    return redirect('/staff/production-entries')
-        ->with('success', 'Production entry submitted successfully. Waiting for Crop Department Head validation.');
+                if (!empty($validated['task_assignment_id'])) {
+                    $assignment = TaskAssignment::with('task.crop')
+                        ->where('id', $validated['task_assignment_id'])
+                        ->where('user_id', $user->id)
+                        ->where('assignment_role', 'Encoder')
+                        ->where('status', 'In Progress')
+                        ->lockForUpdate()
+                        ->firstOrFail();
+
+                } else {
+                    $assignment = TaskAssignment::with('task.crop')
+                        ->where('user_id', $user->id)
+                        ->where('assignment_role', 'Encoder')
+                        ->where('status', 'In Progress')
+                        ->whereHas('task', function ($query) use ($validated) {
+                            $query->where('crop_id', $validated['crop_id'])
+                                ->where('task_type', $validated['entry_type']);
+                        })
+                        ->orderByDesc('id')
+                        ->lockForUpdate()
+                        ->first();
+                }
+            }
+
+            /*
+            |--------------------------------------------------------------------------
+            | VERIFY RELATED TASK
+            |--------------------------------------------------------------------------
+            */
+
+            if ($assignment) {
+                $task = \App\Models\ProductionTask::whereKey(
+                    $assignment->production_task_id
+                )
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                $expectedStatus = $originalEntry
+                    ? 'Rejected'
+                    : 'Open';
+
+                if ($task->status !== $expectedStatus) {
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        'task_assignment_id' => 'This task is no longer available for submission.',
+                    ]);
+                }
+
+                if (
+                    (int) $validated['crop_id'] !== (int) $task->crop_id
+                ) {
+                    abort(403, 'Selected crop does not match the assigned task.');
+                }
+
+                if ($validated['entry_type'] !== $task->task_type) {
+                    abort(403, 'Entry type does not match the assigned task.');
+                }
+
+                $validated['task_assignment_id'] = $assignment->id;
+            }
+
+            /*
+            |--------------------------------------------------------------------------
+            | SAVE PRODUCTION ENTRY
+            |--------------------------------------------------------------------------
+            */
+
+            $entry = new ProductionEntry();
+
+            $entry->corrects_entry_id =
+                $validated['corrects_entry_id'] ?? null;
+
+            $entry->task_assignment_id =
+                $validated['task_assignment_id'] ?? null;
+
+            $entry->crop_id = $validated['crop_id'];
+            $entry->entry_type = $validated['entry_type'];
+            $entry->quantity = $validated['quantity'];
+            $entry->unit = $validated['unit'];
+
+            $entry->cause = $validated['entry_type'] === 'Mortality'
+                ? ($validated['cause'] ?? null)
+                : null;
+
+            $entry->encoded_by = $user->id;
+            $entry->approved_by = null;
+            $entry->status = 'Pending';
+            $entry->entry_date = $validated['entry_date'];
+            $entry->remarks = $validated['remarks'] ?? null;
+
+            $entry->save();
+
+            /*
+            |--------------------------------------------------------------------------
+            | UPDATE RELATED TASK
+            |--------------------------------------------------------------------------
+            */
+
+            if ($assignment) {
+                TaskAssignment::where(
+                    'production_task_id',
+                    $assignment->production_task_id
+                )
+                    ->whereIn('status', ['Pending', 'In Progress'])
+                    ->update([
+                        'status' => 'Done',
+                        'completed_at' => now(),
+                    ]);
+
+                $task->update([
+                    'status' => 'For Validation',
+                ]);
+            }
+
+            return redirect('/staff/production-entries')
+                ->with(
+                    'success',
+                    'Production entry submitted successfully. Waiting for Crop Department Head validation.'
+                );
+        },
+        3
+    );
 }
 
     public function harvestRecords()

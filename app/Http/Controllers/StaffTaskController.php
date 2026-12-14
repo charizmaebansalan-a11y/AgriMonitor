@@ -62,13 +62,19 @@ class StaffTaskController extends Controller
         ]);
     }
 
-    public function start(TaskAssignment $assignment)
+        public function start(TaskAssignment $assignment)
     {
         $user = Auth::user();
 
-        if (!$user || $assignment->user_id !== $user->id) {
+        if (!$user || (int) $assignment->user_id !== (int) $user->id) {
             abort(403);
         }
+
+        abort_unless(
+            $assignment->task?->status === 'Open',
+            403,
+            'This task is no longer available.'
+        );
 
         if ($assignment->status === 'Pending') {
             $assignment->update([
@@ -83,20 +89,22 @@ class StaffTaskController extends Controller
     {
         $user = Auth::user();
 
-        if (!$user || $assignment->user_id !== $user->id) {
+        if (!$user || (int) $assignment->user_id !== (int) $user->id) {
             abort(403);
         }
+
+        abort_unless(
+            $assignment->assignment_role === 'Team Member'
+            && $assignment->status === 'In Progress'
+            && $assignment->task?->status === 'Open',
+            403,
+            'This task cannot be completed.'
+        );
 
         $assignment->update([
             'status' => 'Done',
             'completed_at' => now(),
         ]);
-
-        if ($assignment->assignment_role === 'Encoder') {
-    $assignment->task?->update([
-        'status' => 'For Validation',
-    ]);
-}
 
         return redirect('/staff/tasks');
     }

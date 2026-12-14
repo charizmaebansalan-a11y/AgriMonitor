@@ -21,17 +21,19 @@ class CropHeadInventoryMovementController extends Controller
         }
 
         $validatedFilters = $request->validate([
-            'from_date' => [
-                'nullable',
-                'date',
-            ],
+    'from_date' => [
+        'nullable',
+        'date',
+    ],
 
-            'to_date' => [
-                'nullable',
-                'date',
-                'after_or_equal:from_date',
-            ],
-        ]);
+    'to_date' => [
+        'nullable',
+        'date',
+        ...($request->filled('from_date')
+            ? ['after_or_equal:from_date']
+            : []),
+    ],
+]);
 
         $fromDate =
             $validatedFilters['from_date']
@@ -630,190 +632,174 @@ public function store(Request $request)
         ],
     ]);
 
-    $crop = Crop::findOrFail(
-        $validated['crop_id']
-    );
+    return DB::transaction(
+        function () use ($validated, $user) {
 
-    /*
-    |--------------------------------------------------------------------------
-    | GET CURRENT INVENTORY TOTALS
-    |--------------------------------------------------------------------------
-    */
+            $crop = Crop::whereKey($validated['crop_id'])
+                ->lockForUpdate()
+                ->firstOrFail();
 
-    $totals = InventoryMovement::query()
-        ->where('crop_id', $crop->id)
-        ->where('unit', $crop->unit)
-        ->selectRaw("
-            COALESCE(
-                SUM(
-                    CASE
-                        WHEN movement_type = 'IN'
-                        THEN quantity
-                        ELSE 0
-                    END
-                ),
-                0
-            ) as total_in,
+            if (!$crop->is_active) {
+                return back()
+                    ->withErrors([
+                        'crop_id' => 'The selected crop is no longer active.',
+                    ])
+                    ->withInput();
+            }
 
-            COALESCE(
-                SUM(
-                    CASE
-                        WHEN movement_type = 'OUT'
-                        THEN quantity
-                        ELSE 0
-                    END
-                ),
-                0
-            ) as total_out,
+            /*
+            |--------------------------------------------------------------------------
+            | GET CURRENT INVENTORY TOTALS
+            |--------------------------------------------------------------------------
+            */
 
-            COALESCE(
-                SUM(
-                    CASE
-                        WHEN movement_type = 'RETURN'
-                        THEN quantity
-                        ELSE 0
-                    END
-                ),
-                0
-            ) as total_return
-        ")
-        ->first();
+            $totals = InventoryMovement::query()
+                ->where('crop_id', $crop->id)
+                ->where('unit', $crop->unit)
+                ->selectRaw("
+                    COALESCE(
+                        SUM(
+                            CASE
+                                WHEN movement_type = 'IN'
+                                THEN quantity
+                                ELSE 0
+                            END
+                        ),
+                        0
+                    ) as total_in,
 
-    $totalIn = (float) (
-        $totals?->total_in ?? 0
-    );
+                    COALESCE(
+                        SUM(
+                            CASE
+                                WHEN movement_type = 'OUT'
+                                THEN quantity
+                                ELSE 0
+                            END
+                        ),
+                        0
+                    ) as total_out,
 
-    $totalOut = (float) (
-        $totals?->total_out ?? 0
-    );
+                    COALESCE(
+                        SUM(
+                            CASE
+                                WHEN movement_type = 'RETURN'
+                                THEN quantity
+                                ELSE 0
+                            END
+                        ),
+                        0
+                    ) as total_return
+                ")
+                ->first();
 
-    $totalReturn = (float) (
-        $totals?->total_return ?? 0
-    );
+            $totalIn = (float) (
+                $totals?->total_in ?? 0
+            );
 
-    /*
-    |--------------------------------------------------------------------------
-    | AVAILABLE INVENTORY
-    |--------------------------------------------------------------------------
-    |
-    | IN + RETURN - OUT
-    |
-    */
+            $totalOut = (float) (
+                $totals?->total_out ?? 0
+            );
 
-    $availableQuantity = max(
-        0,
-        $totalIn
-            + $totalReturn
-            - $totalOut
-    );
+            $totalReturn = (float) (
+                $totals?->total_return ?? 0
+            );
 
-    /*
-    |--------------------------------------------------------------------------
-    | RETURNABLE QUANTITY
-    |--------------------------------------------------------------------------
-    |
-    | The system prevents RETURN from becoming greater than the quantity
-    | previously recorded as OUT.
-    |
-    */
+            /*
+            |--------------------------------------------------------------------------
+            | AVAILABLE INVENTORY
+            |--------------------------------------------------------------------------
+            */
 
-    $returnableQuantity = max(
-        0,
-        $totalOut
-            - $totalReturn
-    );
+            $availableQuantity = max(
+                0,
+                $totalIn
+                    + $totalReturn
+                    - $totalOut
+            );
 
-    $quantity = (float) $validated['quantity'];
+            /*
+            |--------------------------------------------------------------------------
+            | RETURNABLE QUANTITY
+            |--------------------------------------------------------------------------
+            */
 
-    /*
-    |--------------------------------------------------------------------------
-    | VALIDATE INVENTORY OUT
-    |--------------------------------------------------------------------------
-    */
+            $returnableQuantity = max(
+                0,
+                $totalOut
+                    - $totalReturn
+            );
 
-    if (
-        $validated['movement_type'] === 'OUT'
-        &&
-        $quantity > $availableQuantity
-    ) {
-        return back()
-            ->withErrors([
-                'quantity' =>
-                    'Inventory OUT cannot exceed the available quantity of '
-                    . number_format(
-                        $availableQuantity,
-                        2
-                    )
-                    . ' '
-                    . $crop->unit
-                    . '.',
-            ])
-            ->withInput();
-    }
+            $quantity = (float) $validated['quantity'];
 
-    /*
-    |--------------------------------------------------------------------------
-    | VALIDATE INVENTORY RETURN
-    |--------------------------------------------------------------------------
-    */
+            /*
+            |--------------------------------------------------------------------------
+            | VALIDATE INVENTORY OUT
+            |--------------------------------------------------------------------------
+            */
 
-    if (
-        $validated['movement_type'] === 'RETURN'
-        &&
-        $quantity > $returnableQuantity
-    ) {
-        return back()
-            ->withErrors([
-                'quantity' =>
-                    'Inventory RETURN cannot exceed the outstanding OUT quantity of '
-                    . number_format(
-                        $returnableQuantity,
-                        2
-                    )
-                    . ' '
-                    . $crop->unit
-                    . '.',
-            ])
-            ->withInput();
-    }
+            if (
+                $validated['movement_type'] === 'OUT'
+                && $quantity > $availableQuantity
+            ) {
+                return back()
+                    ->withErrors([
+                        'quantity' =>
+                            'Inventory OUT cannot exceed the available quantity of '
+                            . number_format($availableQuantity, 2)
+                            . ' '
+                            . $crop->unit
+                            . '.',
+                    ])
+                    ->withInput();
+            }
 
-    /*
-    |--------------------------------------------------------------------------
-    | SAVE MOVEMENT
-    |--------------------------------------------------------------------------
-    */
+            /*
+            |--------------------------------------------------------------------------
+            | VALIDATE INVENTORY RETURN
+            |--------------------------------------------------------------------------
+            */
 
-    InventoryMovement::create([
-        'crop_id' =>
-            $crop->id,
+            if (
+                $validated['movement_type'] === 'RETURN'
+                && $quantity > $returnableQuantity
+            ) {
+                return back()
+                    ->withErrors([
+                        'quantity' =>
+                            'Inventory RETURN cannot exceed the outstanding OUT quantity of '
+                            . number_format($returnableQuantity, 2)
+                            . ' '
+                            . $crop->unit
+                            . '.',
+                    ])
+                    ->withInput();
+            }
 
-        'movement_type' =>
-            $validated['movement_type'],
+            /*
+            |--------------------------------------------------------------------------
+            | SAVE MOVEMENT
+            |--------------------------------------------------------------------------
+            */
 
-        'quantity' =>
-            $quantity,
+            InventoryMovement::create([
+                'crop_id' => $crop->id,
+                'movement_type' => $validated['movement_type'],
+                'quantity' => $quantity,
+                'unit' => $crop->unit,
+                'production_entry_id' => null,
+                'recorded_by' => $user->id,
+                'movement_date' => $validated['movement_date'],
+                'remarks' => $validated['remarks'],
+            ]);
 
-        'unit' =>
-            $crop->unit,
-
-        'production_entry_id' =>
-            null,
-
-        'recorded_by' =>
-            $user->id,
-
-        'movement_date' =>
-            $validated['movement_date'],
-
-        'remarks' =>
-            $validated['remarks'],
-    ]);
-
-    return back()->with(
-        'success',
-        'Inventory '
-            . $validated['movement_type']
-            . ' recorded successfully.'
+            return back()->with(
+                'success',
+                'Inventory '
+                    . $validated['movement_type']
+                    . ' recorded successfully.'
+            );
+        },
+        3
     );
 }
 

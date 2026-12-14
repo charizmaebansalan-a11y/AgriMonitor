@@ -50,13 +50,12 @@ const categoryChanged =
             return false
         }
 
-        if ((unitChanged || categoryChanged) && hasDependencies) {
-            setLocalError(
-                'Unit change is restricted because this crop has related records. ' +
-                'Historical units and forecasting must be validated first.'
-            )
-            return false
-        }
+        if (categoryChanged && hasDependencies) {
+    setLocalError(
+        'Category change is restricted because this crop has related records.'
+    )
+    return false
+}
 
         setLocalError('')
         return true
@@ -77,10 +76,11 @@ const categoryChanged =
     }
 
     const payload = {
-        name: form.data.name.trim(),
-        category: form.data.category.trim(),
-        unit: form.data.unit.trim(),
-    }
+    name: form.data.name.trim(),
+    category: form.data.category.trim(),
+    unit: form.data.unit.trim(),
+    confirm_unit_correction: unitChanged && confirmOpen,
+}
 
     const unchanged =
         payload.name === String(crop.name ?? '').trim() &&
@@ -240,11 +240,12 @@ const categoryChanged =
                         )}
 
                         {unitChanged && hasDependencies && (
-                            <p className="mt-2 rounded-lg bg-amber-50 p-3 text-xs text-amber-800">
-                                This crop has related records. Unit changes are restricted
-                                until dependency validation is completed.
-                            </p>
-                        )}
+    <p className="mt-2 rounded-lg bg-amber-50 p-3 text-xs text-amber-800">
+        This correction will update related historical units.
+        Quantities and prices will remain unchanged.
+        Proceed only if the original unit was incorrectly recorded.
+    </p>
+)}
                     </div>
 
                     {localError && (
@@ -288,7 +289,9 @@ const categoryChanged =
                             Confirm Crop Changes
                         </h3>
                         <p className="mt-2 text-sm text-gray-600">
-                            Please review the information before saving.
+                            {unitChanged && hasDependencies
+    ? 'Confirm only if the original historical unit was incorrect. This is a unit correction, not a quantity or price conversion.'
+    : 'Please review the information before saving.'}
                         </p>
 
                         <div className="mt-4 space-y-3 rounded-xl bg-gray-50 p-4 text-sm">
@@ -425,7 +428,7 @@ const closeEditor = (message = null) => {
                         </h1>
                         <p className="mt-2 max-w-2xl text-sm text-green-100">
                             View and maintain crop names, categories, and units of measurement.
-                            Changes to units with historical dependencies require validation.
+                            Historical unit corrections require confirmation and dependency validation.
                         </p>
                     </div>
                 </section>

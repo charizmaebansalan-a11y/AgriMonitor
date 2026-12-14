@@ -147,7 +147,7 @@ class CropHeadValidationController extends Controller
     |--------------------------------------------------------------------------
     */
 
-    public function validateEntry(
+        public function validateEntry(
         ProductionEntry $entry
     ) {
         $user = Auth::user();
@@ -156,138 +156,98 @@ class CropHeadValidationController extends Controller
             return redirect('/login');
         }
 
-        if ($entry->status !== 'Pending') {
-            return back()->with(
-                'error',
-                'Only pending records can be approved.'
-            );
-        }
+        return \Illuminate\Support\Facades\DB::transaction(
+            function () use ($entry, $user) {
 
+                $entry = ProductionEntry::whereKey($entry->id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
 
-        /*
-        |--------------------------------------------------------------------------
-        | UPDATE ENTRY STATUS
-        |--------------------------------------------------------------------------
-        */
+                if ($entry->status !== 'Pending') {
+                    return back()->with(
+                        'error',
+                        'Only pending records can be approved.'
+                    );
+                }
 
-        $entry->update([
-            'status' =>
-                'Validated',
+                /*
+                |--------------------------------------------------------------------------
+                | LOCK CROP FOR INVENTORY CONSISTENCY
+                |--------------------------------------------------------------------------
+                */
 
-            'approved_by' =>
-                $user->id,
+                if ($entry->entry_type === 'Harvest') {
+                    \App\Models\Crop::whereKey($entry->crop_id)
+                        ->lockForUpdate()
+                        ->firstOrFail();
+                }
 
-            'reviewed_at' =>
-                now(),
+                /*
+                |--------------------------------------------------------------------------
+                | UPDATE ENTRY STATUS
+                |--------------------------------------------------------------------------
+                */
 
-            'rejection_reason' =>
-                null,
-        ]);
-
-
-        /*
-        |--------------------------------------------------------------------------
-        | INVENTORY MOVEMENT
-        |--------------------------------------------------------------------------
-        |
-        | Planting:
-        | - Does NOT create inventory stock.
-        |
-        | Harvest:
-        | - Creates Inventory IN because harvested output becomes available
-        |   inventory.
-        |
-        | Mortality:
-        | - Does NOT automatically create Inventory OUT because mortality is
-        |   a field production incident, not a withdrawal of harvested stock.
-        |
-        | Inventory OUT and RETURN are recorded separately through the
-        | Inventory Movement module.
-        |
-        */
-
-        if (
-            $entry->entry_type ===
-            'Harvest'
-        ) {
-            InventoryMovement::updateOrCreate(
-                [
-                    'production_entry_id' =>
-                        $entry->id,
-                ],
-                [
-                    'crop_id' =>
-                        $entry->crop_id,
-
-                    'movement_type' =>
-                        'IN',
-
-                    'quantity' =>
-                        $entry->quantity,
-
-                    'unit' =>
-                        $entry->unit,
-
-                    'recorded_by' =>
-                        $user->id,
-
-                    'movement_date' =>
-                        $entry->entry_date,
-
-                    'remarks' =>
-                        'Harvest entry validated by Crop Department Head.',
-                ]
-            );
-        }
-
-
-        /*
-        |--------------------------------------------------------------------------
-        | COMPLETE RELATED TASK ASSIGNMENT
-        |--------------------------------------------------------------------------
-        */
-
-        if (
-            $entry->taskAssignment
-        ) {
-            $entry
-                ->taskAssignment
-                ->update([
-                    'status' =>
-                        'Done',
-
-                    'completed_at' =>
-                        now(),
+                $entry->update([
+                    'status' => 'Validated',
+                    'approved_by' => $user->id,
+                    'reviewed_at' => now(),
+                    'rejection_reason' => null,
                 ]);
 
+                /*
+                |--------------------------------------------------------------------------
+                | INVENTORY MOVEMENT
+                |--------------------------------------------------------------------------
+                */
 
-            $entry
-                ->taskAssignment
-                ->task
-                ?->update([
-                    'status' =>
-                        'Completed',
-                ]);
-        }
+                if ($entry->entry_type === 'Harvest') {
+                    InventoryMovement::updateOrCreate(
+                        [
+                            'production_entry_id' => $entry->id,
+                        ],
+                        [
+                            'crop_id' => $entry->crop_id,
+                            'movement_type' => 'IN',
+                            'quantity' => $entry->quantity,
+                            'unit' => $entry->unit,
+                            'recorded_by' => $user->id,
+                            'movement_date' => $entry->entry_date,
+                            'remarks' => 'Harvest entry validated by Crop Department Head.',
+                        ]
+                    );
+                }
 
+                /*
+                |--------------------------------------------------------------------------
+                | COMPLETE RELATED TASK
+                |--------------------------------------------------------------------------
+                */
 
-        return back()->with(
-            'success',
-            'Entry approved successfully.'
+                if ($entry->taskAssignment) {
+                    $entry->taskAssignment->update([
+                        'status' => 'Done',
+                        'completed_at' => now(),
+                    ]);
+
+                    $entry->taskAssignment->task?->update([
+                        'status' => 'Completed',
+                    ]);
+                }
+
+                return back()->with(
+                    'success',
+                    'Entry approved successfully.'
+                );
+            },
+            3
         );
     }
-
 
     /*
     |--------------------------------------------------------------------------
     | REJECT ENTRY
     |--------------------------------------------------------------------------
-    |
-    | Existing correction workflow is preserved.
-    |
-    | A rejected entry keeps the rejection reason and can later be corrected
-    | by the staff member through the existing corrects_entry_id workflow.
-    |
     */
 
     public function rejectEntry(
@@ -300,94 +260,63 @@ class CropHeadValidationController extends Controller
             return redirect('/login');
         }
 
-
-        if ($entry->status !== 'Pending') {
-            return back()->with(
-                'error',
-                'Only pending records can be rejected.'
-            );
-        }
-
-
-        $validated =
-            $request->validate([
-                'rejection_reason' =>
-                    'required|string|max:1000',
-            ]);
-
-
-        /*
-        |--------------------------------------------------------------------------
-        | MARK ENTRY AS REJECTED
-        |--------------------------------------------------------------------------
-        */
-
-        $entry->update([
-            'status' =>
-                'Rejected',
-
-            'approved_by' =>
-                $user->id,
-
-            'reviewed_at' =>
-                now(),
-
-            'rejection_reason' =>
-                $validated[
-                    'rejection_reason'
-                ],
+        $validated = $request->validate([
+            'rejection_reason' => 'required|string|max:1000',
         ]);
 
+        return \Illuminate\Support\Facades\DB::transaction(
+            function () use ($entry, $user, $validated) {
 
-        /*
-        |--------------------------------------------------------------------------
-        | RETURN RELATED TASK FOR CORRECTION
-        |--------------------------------------------------------------------------
-        |
-        | Existing status flow is preserved:
-        |
-        | Production Entry:
-        | Pending -> Rejected
-        |
-        | Task Assignment:
-        | -> Rejected
-        |
-        | Production Task:
-        | -> Rejected
-        |
-        | Staff may then submit a corrected entry linked using corrects_entry_id.
-        |
-        */
+                $entry = ProductionEntry::whereKey($entry->id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
 
-        if (
-            $entry->task_assignment_id
-        ) {
-            TaskAssignment::where(
-                'id',
-                $entry->task_assignment_id
-            )
-                ->update([
-                    'status' =>
-                        'Rejected',
+                if ($entry->status !== 'Pending') {
+                    return back()->with(
+                        'error',
+                        'Only pending records can be rejected.'
+                    );
+                }
 
-                    'completed_at' =>
-                        null,
+                /*
+                |--------------------------------------------------------------------------
+                | MARK ENTRY AS REJECTED
+                |--------------------------------------------------------------------------
+                */
+
+                $entry->update([
+                    'status' => 'Rejected',
+                    'approved_by' => $user->id,
+                    'reviewed_at' => now(),
+                    'rejection_reason' => $validated['rejection_reason'],
                 ]);
 
+                /*
+                |--------------------------------------------------------------------------
+                | RETURN RELATED TASK FOR CORRECTION
+                |--------------------------------------------------------------------------
+                */
 
-            $entry
-                ->taskAssignment
-                ?->task
-                ?->update([
-                    'status' =>
-                        'Rejected',
-                ]);
-        }
+                if ($entry->task_assignment_id) {
+                    TaskAssignment::where(
+                        'id',
+                        $entry->task_assignment_id
+                    )->update([
+                        'status' => 'Rejected',
+                        'completed_at' => null,
+                    ]);
 
+                    $entry->taskAssignment?->task?->update([
+                        'status' => 'Rejected',
+                    ]);
+                }
 
-        return back()->with(
-            'success',
-            'Entry rejected successfully. Correction remarks have been saved.'
+                return back()->with(
+                    'success',
+                    'Entry rejected successfully. Correction remarks have been saved.'
+                );
+            },
+            3
         );
     }
 }

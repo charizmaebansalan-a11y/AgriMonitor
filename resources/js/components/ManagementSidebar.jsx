@@ -1,4 +1,5 @@
 import { Icon } from '@iconify/react'
+import { Link } from '@inertiajs/react'
 import { useLayoutEffect, useRef } from 'react'
 
 export default function ManagementSidebar({
@@ -128,17 +129,18 @@ export default function ManagementSidebar({
                         onClose?.()
                     }
                 }}
-                className="flex-1 min-h-0 space-y-2 overflow-y-auto px-5"
+                className="flex-1 min-h-0 space-y-2 overflow-y-auto px-5 [scrollbar-gutter:stable]"
             >
                 <p className="mb-3 text-xs uppercase tracking-widest text-green-300">
                     {menuTitle}
                 </p>
 
                 {menuItems.map((item) => (
-                    <a
-                        key={item.page}
-                        href={item.href}
-                        className={navClass(item.page)}
+                    <Link
+                       key={item.page}
+                       href={item.href}
+                       className={navClass(item.page)}
+                       onClick={onClose}
                     >
                         <span className="flex h-[21px] w-[21px] shrink-0 items-center justify-center">
     <Icon
@@ -148,10 +150,18 @@ export default function ManagementSidebar({
     />
 </span>
 
-                        <span className="text-sm font-medium">
-                            {item.label}
-                        </span>
-                    </a>
+                        <span className="min-w-0 flex-1 text-sm font-medium">
+    {item.page === 'staff-accounts' ? (
+        <>
+            Staff Account
+            <br />
+            Management
+        </>
+    ) : (
+        item.label
+    )}
+</span>
+                    </Link>
                 ))}
 
                 <a
