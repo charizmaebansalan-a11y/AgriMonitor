@@ -7,29 +7,24 @@ permissions:
   contents: read
 
 jobs:
-  test-connection:
+  certificate-check:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Install FTP client
-        run: sudo apt-get update && sudo apt-get install -y lftp
-
-      - name: Test secure FTP connection
+      - name: Inspect FTP certificate
         env:
           FTP_SERVER: ${{ secrets.FTP_SERVER }}
-          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
-          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
         run: |
-          lftp -u "$FTP_USERNAME","$FTP_PASSWORD" "ftp://$FTP_SERVER" <<'EOF'
-          set cmd:fail-exit yes
-          set ftp:ssl-force true
-          set ftp:ssl-protect-data true
-          set ssl:verify-certificate true
-          set net:timeout 30
-          set net:max-retries 2
-          set ftp:passive-mode true
-          debug 3
-          pwd
-          ls
-          bye
-          EOF
+          set -euo pipefail
+          openssl s_client -starttls ftp \
+            -connect "$FTP_SERVER:21" \
+            </dev/null 2>/dev/null > certificate.pem
+
+          openssl x509 -in certificate.pem \
+            -noout -fingerprint -sha256
+
+          openssl x509 -in certificate.pem \
+            -pubkey -noout |
+            openssl pkey -pubin -outform DER |
+            openssl dgst -sha256 -binary |
+            openssl base64 -A
