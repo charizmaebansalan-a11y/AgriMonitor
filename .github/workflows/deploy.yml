@@ -7,24 +7,21 @@ permissions:
   contents: read
 
 jobs:
-  certificate-check:
+  test-connection:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Inspect FTP certificate
+      - name: Verify secure FTP login
         env:
           FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
         run: |
-          set -euo pipefail
-          openssl s_client -starttls ftp \
-            -connect "$FTP_SERVER:21" \
-            </dev/null 2>/dev/null > certificate.pem
-
-          openssl x509 -in certificate.pem \
-            -noout -fingerprint -sha256
-
-          openssl x509 -in certificate.pem \
-            -pubkey -noout |
-            openssl pkey -pubin -outform DER |
-            openssl dgst -sha256 -binary |
-            openssl base64 -A
+          curl --fail --show-error \
+            --ssl-reqd \
+            --insecure \
+            --pinnedpubkey "sha256//BUI7x6sidmqoGBG2e99anTr7ngx3LqcbmtP1Riv2OB8=" \
+            --connect-timeout 15 \
+            --max-time 30 \
+            --user "$FTP_USERNAME:$FTP_PASSWORD" \
+            "ftp://$FTP_SERVER/"
