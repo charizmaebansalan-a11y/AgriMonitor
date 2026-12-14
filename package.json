@@ -14,6 +14,7 @@
         "vite": "^8.0.0"
     },
     "dependencies": {
+        "@iconify-icons/mdi": "^2.0.0",
         "@iconify/react": "^6.0.2",
         "@inertiajs/react": "^3.4.0",
         "lucide-react": "^1.21.0",

@@ -75,7 +75,7 @@ export default function Login({ login_error }) {
     }, [login_error])
 
     return (
-        <main className="relative min-h-screen overflow-x-hidden bg-[#edf6ee]">
+        <main className="relative min-h-screen w-full min-w-0 overflow-x-hidden bg-[#edf6ee]">
             <div
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-0 overflow-hidden"
@@ -85,8 +85,8 @@ export default function Login({ login_error }) {
                 <div className="absolute -bottom-32 -right-24 h-96 w-96 rounded-full bg-emerald-100/70 blur-3xl" />
             </div>
 
-            <div className="relative mx-auto flex min-h-screen w-full max-w-[1500px] items-center justify-center px-4 py-6 sm:px-6 sm:py-8 lg:px-10">
-                <section className="grid w-full max-w-[1180px] overflow-hidden rounded-[30px] border border-green-100 bg-white shadow-2xl lg:min-h-[680px] lg:grid-cols-[1.1fr_0.9fr]">
+            <div className="relative mx-auto flex min-h-screen w-full min-w-0 max-w-[1500px] items-center justify-center px-3 py-4 sm:px-6 sm:py-8 lg:px-10">
+                <section className="grid w-full min-w-0 max-w-[1180px] grid-cols-1 overflow-hidden rounded-2xl border border-green-100 bg-white shadow-2xl sm:rounded-[30px] lg:min-h-[680px] lg:grid-cols-[1.1fr_0.9fr]">
                     {/* Desktop agriculture image */}
                     <div className="relative hidden min-h-[680px] overflow-hidden bg-white lg:block">
                         <div className="absolute inset-y-0 left-0 right-[-85px] overflow-hidden rounded-r-[180px]">
@@ -121,8 +121,8 @@ export default function Login({ login_error }) {
                     </div>
 
                     {/* Login side */}
-                    <div className="relative flex min-h-screen items-center bg-[#064e3b] px-5 py-8 sm:px-8 md:px-12 lg:min-h-0 lg:px-12 xl:px-16">
-                        <div className="mx-auto w-full max-w-md">
+                    <div className="relative flex w-full min-w-0 items-center justify-center bg-[#064e3b] px-4 py-6 sm:px-8 sm:py-8 md:px-12 lg:min-h-0 lg:px-12 xl:px-16">
+                        <div className="mx-auto w-full min-w-0 max-w-md">
                             {/* Mobile agriculture banner */}
                             <div className="relative mb-6 overflow-hidden rounded-3xl border border-white/10 lg:hidden">
                                 <img

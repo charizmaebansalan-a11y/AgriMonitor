@@ -140,12 +140,13 @@ export default function ManagementSidebar({
                         href={item.href}
                         className={navClass(item.page)}
                     >
-                        <Icon
-                            icon={item.icon}
-                            width="21"
-                            height="21"
-                            className="shrink-0"
-                        />
+                        <span className="flex h-[21px] w-[21px] shrink-0 items-center justify-center">
+    <Icon
+        icon={item.icon}
+        width="21"
+        height="21"
+    />
+</span>
 
                         <span className="text-sm font-medium">
                             {item.label}
