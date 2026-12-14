@@ -25,8 +25,10 @@ jobs:
           set ftp:ssl-force true
           set ftp:ssl-protect-data true
           set ssl:verify-certificate true
-          set net:timeout 20
-          set net:max-retries 1
+          set net:timeout 30
+          set net:max-retries 2
+          set ftp:passive-mode true
+          debug 3
           pwd
           ls
           bye
